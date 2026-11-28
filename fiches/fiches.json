@@ -525,5 +525,30 @@
   "respiration": "Respiration libre, sans bloquer.",
   "apport": "C'est l'exercice de référence pour protéger le coude du grimpeur. Les extenseurs du poignet s'attachent à l'extérieur du coude (épicondyle), une zone très sollicitée quand on serre les prises. Le travail en descente lente renforce le tendon et équilibre les fléchisseurs, très forts chez le grimpeur. Il remplace les extensions des doigts à l'élastique.",
   "dessin": "fiches/plat/extension-poignet.svg"
+ },
+ "developpe-couche": {
+  "titre": "Développé couché à la barre",
+  "principaux": [
+   "Grand pectoral",
+   "Triceps brachial"
+  ],
+  "secondaires": [
+   "Deltoïde antérieur"
+  ],
+  "depart": "Allongé sur le banc dans le rack, yeux sous la barre, pieds à plat au sol. Barres de sécurité réglées juste sous le niveau de la poitrine. Prise un peu plus large que les épaules. Serre les omoplates et abaisse-les, puis décroche la barre bras tendus au-dessus des épaules.",
+  "mouvement": [
+   "Descends la barre en 2 secondes jusqu'à toucher le bas des pectoraux, coudes à 45–70° du corps.",
+   "Pousse jusqu'à bras tendus en gardant les omoplates serrées ; la barre remonte légèrement vers les épaules."
+  ],
+  "attention": [
+   "Toujours dans le rack avec les barres de sécurité quand tu es seul : si tu bloques, pose la barre dessus.",
+   "Omoplates serrées et basses du début à la fin : elles protègent l'épaule.",
+   "Coudes ni collés ni en croix (45–70°).",
+   "Fesses sur le banc, pieds à plat ; une petite cambrure naturelle est normale.",
+   "Pas de rebond sur la poitrine, poignets droits au-dessus des coudes."
+  ],
+  "respiration": "Inspire et gaine-toi avant de descendre, souffle en fin de poussée.",
+  "apport": "C'est l'exercice principal pour développer les pectoraux : amplitude complète et charge facile à augmenter de 1 à 2,5 kg, idéal pour progresser régulièrement. Il équilibre aussi l'épaule du grimpeur, très sollicitée en traction, en renforçant les muscles de la poussée.",
+  "dessin": "fiches/plat/developpe-couche.svg"
  }
 }

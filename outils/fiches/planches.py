@@ -181,6 +181,41 @@ def ex_front_lever():
         ('triceps', 'Triceps (longue portion)', 's')])
 
 
+def ex_developpe_couche():
+    hl = {'pec': 'p', 'triceps': 'p', 'delt_ant': 's'}
+    frames = []
+    for ph in (0, 1):
+        p = standing()
+        p['hip'] = (0.0, 47.0)
+        p['torso'] = -90
+        p['head'] = 0
+        p['legs']['near'] = dict(th=97, sh=176, ft=90)
+        p['legs']['far'] = dict(th=99, sh=178, ft=92, off=(-1.4, 0))
+        S = build(p)
+        sh_ = S['shoulder']
+        if ph == 0:
+            tgt = add(sh_, (2.0, SEGLEN['ua'] + SEGLEN['fa'] - 0.8))
+        else:
+            tgt = add(sh_, (11.0, 13.0))
+        for side, off in (('near', (0, 0)), ('far', (-1.4, 0.6))):
+            p['arms'][side] = dict(target=add(tgt, off), bend='low', off=off, grip='fist')
+        fr, S = frame_of(p, hl)
+        g = fr.low(['foot_near', 'foot_far'])
+        floor(fr, g, -86, 52)
+        bench(fr, -80, 14, 39.5, g)
+        gr = grip_of(S, 'near')
+        plate(fr, gr, 15.0, Z['far_arm'] - 2)
+        bar_end(fr, gr, Z['near_hand'] + 0.5)
+        if ph == 0:
+            arrow(fr, [add(gr, (12, -2)), add(gr, (12, -26))])
+        else:
+            arrow(fr, [add(gr, (14, 2)), add(gr, (14, 26))])
+        frames.append(fr)
+    return dict(frames=frames, planche=1, wide=True, labels=[
+        ('pec', 'Grand pectoral', 'p'), ('triceps', 'Triceps brachial', 'p'), ('delt_ant', 'Deltoïde antérieur', 's')],
+        captions=['1 · Bras tendus', '2 · Barre à la poitrine'])
+
+
 # ======================================================================== Séance B
 def ex_split_squat():
     hl = {'quads': 'p', 'vastus': 'p', 'glute': 'p', 'hams': 's', 'glute_med': 's'}
@@ -565,7 +600,7 @@ EXOS = {
     'split-squat': ex_split_squat, 'pallof': ex_pallof, 'rdl': ex_rdl, 'dips': ex_dips, 'leg-curl-nordique': ex_nordique,
     'rowing-inverse': ex_rowing_inverse, 'curl-inverse': ex_curl_inverse, 'tractions': ex_tractions, 'face-pull': ex_face_pull,
     'releves-jambes': ex_releves, 'gainage-planche': ex_gainage, 'poutre-repeaters': ex_poutre,
-    'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus,
+    'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus, 'developpe-couche': ex_developpe_couche,
 }
 
 
