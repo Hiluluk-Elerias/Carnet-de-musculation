@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.10.2";
+const APP_VERSION = "1.11.0";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -381,13 +381,18 @@ function scheduleBeeps(sec) {
   if (!CFG.son) return;
   const ctx = audioCtx(); if (!ctx) return;
   const start = ctx.currentTime + Math.max(0, sec);
-  [-3, -2, -1, 0].forEach((off, i) => {
-    const t0 = start + off; if (t0 < ctx.currentTime) return;
+  cloche(ctx, start); cloche(ctx, start + 0.38);
+}
+/** Coup de cloche de ring : partiels inharmoniques d'une cloche métallique, attaque franche, longue résonance. */
+function cloche(ctx, t0) {
+  if (t0 < ctx.currentTime - 0.01) return;
+  const f = 880, parts = [[1, 0.32, 2.2], [2.76, 0.18, 1.4], [5.4, 0.1, 0.9], [8.93, 0.06, 0.5], [1.5, 0.08, 1.6]];
+  const out = ctx.createGain(); out.gain.value = 0.9; out.connect(ctx.destination);
+  parts.forEach(([m, a, d]) => {
     const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = "square"; o.frequency.value = i === 3 ? 1320 : 880;
-    const len = i === 3 ? 0.5 : 0.12;
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.22, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
-    o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + len + 0.05); T.oscs.push(o);
+    o.type = "sine"; o.frequency.value = f * m;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(a, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g).connect(out); o.start(t0); o.stop(t0 + d + 0.05); T.oscs.push(o);
   });
 }
 async function wakeLock(on) {
@@ -458,7 +463,7 @@ function updateOngoing() {
   }, 300);
 }
 // Dans l'appli Android, le bip de la page sert aussi de secours tant que l'appli est à l'écran.
-function scheduleAlert(sec) { scheduleBeeps(sec); if (NATIVE) nativeSchedule(sec); else scheduleNotif(sec); }
+function scheduleAlert(sec) { scheduleBeeps(sec); if (NATIVE) { if (document.hidden) nativeSchedule(sec); else nativeCancel(); } else scheduleNotif(sec); }
 function cancelAlert() { cancelBeeps(); if (NATIVE) nativeCancel(); else clearTimeout(T.notifTimer); }
 
 // ---- Effort chronométré (gainage) ou intervalles (poutre) : phases enchaînées, bip à chaque changement.
@@ -523,10 +528,14 @@ function tickTimer() {
   const left = Math.round((T.end - Date.now()) / 1000), a = Math.abs(left);
   $("#t-time").textContent = (left < 0 ? "+" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
   $("#t-bar").style.width = Math.max(0, Math.min(100, (left / T.total) * 100)) + "%";
-  if (left <= 0 && !T.buzzed) { T.buzzed = true; $("#timer").classList.add("over"); try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {} }
+  if (left <= 0 && !T.buzzed) { T.buzzed = true; $("#timer").classList.add("over"); if (UI.focusPending) { UI.focusPending = false; focusCurrent(); } try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {} }
 }
 setInterval(() => { tickTimer(); tickChrono(); }, 250);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && DRAFT) wakeLock(true); });
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && DRAFT) wakeLock(true);
+  // Appli Android : la notification de fin de repos ne sert que si l'appli n'est plus à l'écran.
+  if (NATIVE && T.running) { const left = (T.end - Date.now()) / 1000; if (document.hidden && left > 1) nativeSchedule(left); else if (!document.hidden) nativeCancel(); }
+});
 
 // ============================================================ Séance en cours
 function newDraftExo(exoId, bloc, n, decharge) {
@@ -555,9 +564,20 @@ function validateSet(xi, si) {
   z.ok = true;
   const nx = nextAfter(xi);
   DRAFT.nextXi = nx ? nx.i : null;
-  saveDraft(); render();
+  // On change d'exercice : l'écran ira sur le suivant après la note des reps en réserve, ou à la fin du repos.
+  UI.focusPending = !!(nx && nx.i !== xi);
+  if (UI.focusPending && (z.t === "E" || isTemps(e) || isInter(e))) { UI.focusPending = false; setTimeout(() => focusCurrent(), 700); }
+  { const sc = window.scrollY; render(); window.scrollTo(0, sc); }
   const label = nx ? `Ensuite : <b>${esc(nx.x.bloc ? nx.x.bloc + " · " : "")}${esc(exo(nx.x.exo).nom)}</b>, série ${nx.x.series.findIndex((q) => !q.ok) + 1}` : "Toutes les séries sont faites : termine la séance.";
   startTimer(z.t === "E" ? Math.min(60, num(e.repos) || 60) : num(e.repos) || 90, label);
+}
+/** Fait défiler la séance jusqu'à l'exercice et la série à faire. */
+function focusCurrent(smooth = true) {
+  if (UI.route !== "seance") return;
+  const c = currentSet(); if (!c) return;
+  const sec = document.querySelector(`section[aria-labelledby="x-${c.xi}"]`); if (!sec) return;
+  const top = sec.getBoundingClientRect().top + window.scrollY - ($("#top") ? $("#top").offsetHeight : 0) - 8;
+  window.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
 }
 function markNextSet() { const c = currentSet(); if (c) { audioCtx(); validateSet(c.xi, c.si); } }
 function askNotifications() { if (NATIVE) { nativeSetup(); return; } try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }
@@ -600,12 +620,29 @@ function finishPreview() {
   return { seance, records, missing: DRAFT.exercices.filter((x) => !x.saute && x.series.some((s) => s.ok) && !diffOf(x)).map((x) => exo(x.exo).nom) };
 }
 async function finishSeance() {
+  // Séries non cochées : on les montre avant d'enregistrer, pour éviter un oubli.
+  const nonCoch = [];
+  DRAFT.exercices.forEach((x, xi) => {
+    const e = exo(x.exo); let wn = 0;
+    const l = [];
+    x.series.forEach((z, si) => { const lab = z.t === "E" ? "échauff." : "série " + ++wn; if (!z.ok) l.push({ si, txt: `${lab} : ${kgLabel(z.kg, e)} × ${vLabel(num(z[vKey(e)]), e)}` }); });
+    if (x.saute) nonCoch.push({ xi, nom: e.nom, bloc: x.bloc, saute: true, l });
+    else if (l.length) nonCoch.push({ xi, nom: e.nom, bloc: x.bloc, l });
+  });
+  if (nonCoch.length && !UI.finishVu) {
+    const body = `<p>Ces séries ne sont pas cochées : elles ne seront <b>pas enregistrées</b>.</p><div class="list">${nonCoch.map((n) => `<div class="item nc"><div class="grow"><b>${n.bloc ? esc(n.bloc) + " · " : ""}${esc(n.nom)}</b>${n.saute ? ' <span class="muted small">(exercice passé)</span>' : ""}<div class="muted small">${n.l.map((q) => esc(q.txt)).join("<br>")}</div></div></div>`).join("")}</div>`;
+    const r = await modal("Séries non cochées", body, [{ label: "Revenir à la séance", cls: "secondary", value: "retour" }, { label: "Tout cocher", cls: "secondary", value: "cocher" }, { label: "Continuer sans elles", value: "ok" }], "large");
+    if (r === "retour" || r === undefined) { const first = nonCoch.find((n) => !n.saute); if (first) { DRAFT.nextXi = first.xi; setTimeout(() => focusCurrent(), 60); } return; }
+    if (r === "cocher") { nonCoch.forEach((n) => { if (!n.saute) n.l.forEach((q) => { DRAFT.exercices[n.xi].series[q.si].ok = true; }); }); saveDraft(); render(); }
+    UI.finishVu = true;
+    try { return await finishSeance(); } finally { UI.finishVu = false; }
+  }
   const { seance, records, missing } = finishPreview();
   if (!seance.exercices.length) { await modal("Aucune série validée", "<p>Coche au moins une série avant de terminer la séance.</p>", [{ label: "OK", value: false }]); return; }
   let body = `<p><b>${seance.exercices.length}</b> exercices · <b>${seance.exercices.reduce((t, x) => t + x.series.length, 0)}</b> séries · ${dur(seance.duree)} · volume ${fmt(seanceVolume(seance), 0)} kg</p>`;
   if (records.length) body += `<p><span class="pr">Records</span> ${records.map(esc).join(" · ")}</p>`;
   if (missing.length) body += `<p class="muted">Sans difficulté notée : ${missing.map(esc).join(", ")}. La prochaine proposition supposera une difficulté de 3.</p>`;
-  body += `<p class="muted small">Les séries non cochées ne sont pas enregistrées.</p>`;
+  if (!nonCoch.length) body += `<p class="muted small">Toutes les séries sont cochées.</p>`;
   const ok = await modal(`Terminer la séance ${seance.num} ?`, body, [{ label: "Continuer", cls: "secondary", value: false }, { label: "Enregistrer", value: true }]);
   if (!ok) return;
   DB.seances = DB.seances.filter((s) => s.id !== seance.id).concat([seance]);
@@ -1062,7 +1099,7 @@ function render() {
   const html = (views[UI.route] || viewAccueil)();
   $("#main").innerHTML = html;
 }
-window.addEventListener("hashchange", () => { $("#modal-root").innerHTML = ""; render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { $("#modal-root").innerHTML = ""; render(); window.scrollTo(0, 0); if (UI.route === "seance") setTimeout(() => focusCurrent(false), 50); });
 
 // ============================================================ Actions
 document.addEventListener("click", async (ev) => {
@@ -1086,7 +1123,7 @@ document.addEventListener("click", async (ev) => {
       if ((isTemps(e) || isInter(e)) && z.t !== "E") return startSequence(phasesFor(e, z), () => validateSet(xi, si));
       return validateSet(xi, si);
     }
-    case "s-rir": { const z = X.series[si], v = +b.dataset.v; z.rir = z.rir === v ? undefined : v; saveDraft(); const sc = window.scrollY; render(); window.scrollTo(0, sc); return; }
+    case "s-rir": { const z = X.series[si], v = +b.dataset.v; z.rir = z.rir === v ? undefined : v; saveDraft(); const sc = window.scrollY; render(); window.scrollTo(0, sc); if (UI.focusPending && z.rir !== undefined) { UI.focusPending = false; setTimeout(() => focusCurrent(), 450); } return; }
     case "s-type": { const z = X.series[si]; z.t = z.t === "E" ? "T" : "E"; saveDraft(); return render(); }
     case "s-prev": { const p = prevSetsOf(X.exo)[si], k = vKey(exo(X.exo)); if (p) { X.series[si].kg = p.kg; X.series[si][k] = p[k]; saveDraft(); render(); } return; }
     case "s-add": { const e = exo(X.exo), k = vKey(e), l = X.series[X.series.length - 1] || { kg: 0, [k]: e.min }; X.series.push({ t: "T", kg: l.kg, [k]: l[k], ok: false }); saveDraft(); return render(); }
