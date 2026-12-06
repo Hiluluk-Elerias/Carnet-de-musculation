@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.11.1";
+const APP_VERSION = "1.12.0";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -717,6 +717,7 @@ function viewAccueil() {
   const now = new Date(), month = now.toISOString().slice(0, 7);
   const thisMonth = all.filter((s) => (s.date || "").startsWith(month)).length;
   let h = "";
+  if (!DRAFT) h += updateBanner();
   if (!CFG.token) h += `<div class="banner warn">Tes séances sont gardées sur ce téléphone. Pour les sauvegarder sur GitHub, ajoute ton jeton dans <a href="#reglages">Réglages</a>.</div>`;
   if (DRAFT) {
     const st = draftStats();
@@ -1046,7 +1047,7 @@ function rmHtml(kg, reps) {
 function viewReglages() {
   header("Réglages");
   const last = META.lastSync ? new Date(META.lastSync).toLocaleString("fr-FR") : "jamais";
-  return `<div class="card"><h3>Sauvegarde GitHub</h3>
+  return updateCard() + `<div class="card"><h3>Sauvegarde GitHub</h3>
     <p class="muted small">Les séances sont enregistrées dans <code>seances.json</code> et les programmes dans <code>programmes.json</code> du dépôt privé. Le jeton reste sur ce téléphone.</p>
     <div class="fgrid"><label class="field" for="g-owner"><span>Compte</span><input id="g-owner" data-cfg="owner" value="${esc(CFG.owner)}" autocapitalize="off"></label>
     <label class="field" for="g-repo"><span>Dépôt</span><input id="g-repo" data-cfg="repo" value="${esc(CFG.repo)}" autocapitalize="off"></label>
@@ -1116,6 +1117,9 @@ document.addEventListener("click", async (ev) => {
     case "start-dl": audioCtx(); return startSeance(b.dataset.id, true);
     case "ap-mode": UI.apercuDl = b.dataset.v === "1" ? b.dataset.id : null; return render();
     case "tab-prog": UI.tabProg = b.dataset.v; return render();
+    case "upd-web": return reloadLatest();
+    case "upd-apk": return installApk();
+    case "upd-check": toast("Vérification…"); await checkUpdates(true); render(); return toast(webUpdate() || apkUpdate() ? "Une mise à jour est disponible" : "Tout est à jour");
     case "sem": UI.semaine = Math.min(0, (UI.semaine || 0) + num(b.dataset.v)); return render();
     case "poids-maj": POIDS.maj = 0; b.disabled = true; await fetchPoids(); toast(POIDS.err ? POIDS.err : `Poids mis à jour : ${fmt(poidsActuel(), 1)} kg`); return render();
     case "s-ok": {
@@ -1279,6 +1283,55 @@ function ajouterExemples() {
   if (ex.length) { DB.exercices.push(...ex); saveDB(); markProg(); }
   CFG.exemples15 = true; saveCfg();
 }
+// ============================================================ Mises à jour (sans passer par GitHub)
+// 1) L'appli elle-même (pages, dessins…) : comparée à la version publiée sur GitHub Pages, rechargée d'un toucher.
+// 2) La coque Android (APK) : comparée à la dernière release « android » du dépôt, téléchargée d'un toucher.
+const APP_REPO = "Hiluluk-Elerias/Carnet-de-musculation";
+const UPD = { web: null, apkInstalled: null, apkName: "", apkLatest: null, apkUrl: null, checked: false, busy: false };
+const cmpVer = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); } return 0; };
+async function checkUpdates(force = false) {
+  if (UPD.busy) return; UPD.busy = true;
+  const c = (() => { try { return JSON.parse(localStorage.getItem("cm.upd") || "null"); } catch (e) { return null; } })();
+  if (!force && c && Date.now() - c.t < 3 * 3600e3) Object.assign(UPD, { web: c.web, apkLatest: c.apkLatest, apkUrl: c.apkUrl });
+  else {
+    try { const t = await (await fetch("app.js?v=" + Date.now(), { cache: "no-store" })).text(); const m = t.match(/APP_VERSION = "([\d.]+)"/); if (m) UPD.web = m[1]; } catch (e) {}
+    if (NATIVE) {
+      try {
+        const r = await fetch(`https://api.github.com/repos/${APP_REPO}/releases/tags/android`, { cache: "no-store" });
+        if (r.ok) { const j = await r.json(), m = String(j.name || "").match(/1\.(\d+)/), a = (j.assets || []).find((x) => /\.apk$/.test(x.name)); UPD.apkLatest = m ? +m[1] : null; UPD.apkUrl = a ? a.browser_download_url : null; }
+      } catch (e) {}
+    }
+    try { localStorage.setItem("cm.upd", JSON.stringify({ t: Date.now(), web: UPD.web, apkLatest: UPD.apkLatest, apkUrl: UPD.apkUrl })); } catch (e) {}
+  }
+  if (NATIVE) { try { const A = (window.Capacitor.Plugins && window.Capacitor.Plugins.App) || window.Capacitor.registerPlugin("App"); const info = await A.getInfo(); UPD.apkInstalled = parseInt(info.build, 10) || null; UPD.apkName = info.version || ""; } catch (e) {} }
+  UPD.checked = true; UPD.busy = false;
+  if ((webUpdate() || apkUpdate()) && !DRAFT && (UI.route === "accueil" || UI.route === "reglages")) render();
+}
+const webUpdate = () => !!(UPD.web && cmpVer(UPD.web, APP_VERSION) > 0);
+const apkUpdate = () => !!(NATIVE && UPD.apkInstalled && UPD.apkLatest && UPD.apkLatest > UPD.apkInstalled && UPD.apkUrl);
+async function reloadLatest() {
+  toast("Mise à jour…");
+  try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {}
+  try { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); } catch (e) {}
+  try { localStorage.removeItem("cm.upd"); } catch (e) {}
+  location.replace(location.pathname + "?maj=" + Date.now() + (location.hash || ""));
+}
+function installApk() { if (UPD.apkUrl) window.location.href = UPD.apkUrl; }  // Android télécharge l'APK : « Ouvrir » puis « Installer »
+function updateBanner() {
+  let h = "";
+  if (webUpdate()) h += `<div class="card upd"><div class="grow"><b>Nouvelle version du carnet (${esc(UPD.web)})</b><div class="muted small">Tu as la ${esc(APP_VERSION)}. Tes séances ne bougent pas.</div></div><button type="button" class="btn" data-act="upd-web">Mettre à jour</button></div>`;
+  if (apkUpdate()) h += `<div class="card upd"><div class="grow"><b>Nouvelle version de l'appli Android (1.${UPD.apkLatest})</b><div class="muted small">Touche « Installer », puis « Ouvrir » et « Installer » quand Android le propose. Tes données ne bougent pas.</div></div><button type="button" class="btn" data-act="upd-apk">Installer</button></div>`;
+  return h;
+}
+function updateCard() {
+  const web = UPD.web ? (webUpdate() ? `dernière publiée : <b>${esc(UPD.web)}</b>` : "à jour") : "pas encore vérifiée";
+  const apk = NATIVE ? `<p class="small">Appli Android installée : ${UPD.apkInstalled ? "1." + UPD.apkInstalled : esc(UPD.apkName || "?")}${UPD.apkLatest ? ` · dernière publiée : 1.${UPD.apkLatest}` : ""}</p>` : "";
+  return `<div class="card"><h3>Mises à jour</h3>
+    <p class="small">Carnet : version ${esc(APP_VERSION)} · ${web}</p>${apk}
+    <p class="muted small">Le carnet se met normalement à jour tout seul au lancement. Ce bouton force la dernière version publiée${NATIVE ? " ; l'appli Android elle-même n'a besoin d'être réinstallée que rarement" : ""}.</p>
+    <div class="row wrap"><button type="button" class="btn secondary" data-act="upd-check">Vérifier</button><button type="button" class="btn${webUpdate() ? "" : " secondary"}" data-act="upd-web">Recharger la dernière version</button>${apkUpdate() ? '<button type="button" class="btn" data-act="upd-apk">Installer la nouvelle appli Android</button>' : ""}</div></div>`;
+}
+
 async function boot() {
   if ("serviceWorker" in navigator) { try { await navigator.serviceWorker.register("sw.js"); } catch (e) {} }
   // Premier lancement sans données : on récupère le carnet du dépôt si un jeton est déjà là,
@@ -1298,5 +1351,8 @@ async function boot() {
     } catch (e) {}
   }
   if (CFG.token) sync(); else setSyncText(pendingCount() ? "Non synchronisé" : "Sur ce téléphone seulement");
+  setTimeout(() => checkUpdates(), 2500);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkUpdates(); });
+  if (/[?&]maj=/.test(location.search)) { history.replaceState(null, "", location.pathname + location.hash); toast(`Carnet à jour : version ${APP_VERSION}`); }
 }
 boot();
