@@ -267,3 +267,6 @@ nav.bottom a.desk { display: none; }
   .toast { bottom: 24px; }
   .modal.large { max-width: 820px; }
 }
+
+.field.check { flex-direction: row; align-items: center; gap: 8px; }
+.field.check input { width: auto; }

@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.10.1";
+const APP_VERSION = "1.10.2";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -72,11 +72,13 @@ const vUnit = (e) => (isTemps(e) ? "s" : isInter(e) ? "susp." : "reps");
 const vLabel = (v, e) => (isTemps(e) ? `${v} s` : isInter(e) ? `${v} susp.` : `${v} reps`);
 const fourchette = (e) => `${e.min}–${e.max} ${vUnit(e)}`;
 /** Charge affichée : pour le poids du corps, 0 = PdC, positif = lest, négatif = assistance. */
+/** Exercice à deux haltères : on note le poids d'un haltère, le volume compte les deux. */
+const paire = (e) => !isCorps(e) && (e.paire === true || (e.paire === undefined && /2 halt[eè]res|deux halt[eè]res/i.test(e.unite || "")));
 function kgLabel(kg, e) {
   if (kg === null || kg === undefined || kg === "") return "—";
   const k = num(kg);
   if (isCorps(e)) return k === 0 ? "PdC" : k > 0 ? `PdC +${fmt(k)}` : `PdC −${fmt(-k)}`;
-  return `${fmt(k)} kg`;
+  return paire(e) ? `2 × ${fmt(k)} kg` : `${fmt(k)} kg`;
 }
 /** Poids de corps utilisé dans les calculs : moyenne des 7 derniers jours du carnet nutrition, sinon la valeur saisie. */
 function poidsActuel() {
@@ -93,7 +95,7 @@ const e1rm = (kg, reps, e, pc) => { if (!hasE1rm(e)) return 0; const L = effLoad
 const workSets = (x) => (x.series || []).filter((s) => s.t !== "E");
 /** Score d'une série pour comparer les séances : 1RM estimé, ou secondes, ou lest pour les intervalles. */
 function setScore(z, e, pc) { return isTemps(e) ? effLoad(z.kg, e, pc) * num(z.sec) / 100 : isInter(e) ? effLoad(z.kg, e, pc) * num(z.reps) / 10 : e1rm(z.kg, z.reps, e, pc); }
-function exoVolume(x, e, pc) { return hasE1rm(e) ? workSets(x).reduce((t, z) => t + effLoad(z.kg, e, pc) * num(z.reps), 0) : 0; }
+function exoVolume(x, e, pc) { return hasE1rm(e) ? workSets(x).reduce((t, z) => t + effLoad(z.kg, e, pc) * num(z.reps), 0) * (paire(e) ? 2 : 1) : 0; }
 function seanceVolume(s) { return (s.exercices || []).reduce((t, x) => t + exoVolume(x, exo(x.exo), s.pc), 0); }
 /** Difficulté d'un exercice : celle notée, sinon déduite des reps en réserve de la série la plus dure. */
 function diffOf(x) {
@@ -714,7 +716,7 @@ function chargeTxt(kg, e) {
   const k = num(kg);
   if (isCorps(e)) return k === 0 ? "PdC" : k > 0 ? `PdC + ${fmt(k)} kg` : `PdC − ${fmt(-k)} kg`;
   if (k === 0) return "à choisir";
-  return /halt[eè]re/i.test(e.unite || "") ? `2 × ${fmt(k)} kg` : `${fmt(k)} kg`;
+  return paire(e) ? `2 × ${fmt(k)} kg` : `${fmt(k)} kg`;
 }
 function seriesTxt(n, v, e) {
   const suf = /par c[oô]t[eé]/i.test(e.unite || "") ? " / côté" : /par jambe/i.test(e.unite || "") ? " / jambe" : "";
@@ -951,6 +953,7 @@ function viewExercice(id) {
       <label class="field" for="e-incr"><span>Palier (kg)</span><input id="e-incr" inputmode="decimal" value="${fmt(e.incr)}"></label>
       <label class="field" for="e-repos"><span>Repos (s)</span><input id="e-repos" inputmode="numeric" value="${e.repos}"></label>
       <label class="field wide" for="e-unite"><span>Précision</span><input id="e-unite" value="${esc(e.unite || "")}" placeholder="Par haltère, reps par jambe…"></label>
+      <label class="field wide check" for="e-paire"><input type="checkbox" id="e-paire"${e.paire ? " checked" : ""}> <span>Deux haltères : je note le poids d'un haltère, le volume compte les deux</span></label>
       <div class="field wide"><span>Muscles travaillés (toucher : principal → secondaire → aucun)</span><div class="chips">${Object.entries(ZONES).map(([k, z]) => { const m = musclesOf(e), st = m.p.includes(k) ? "p" : m.s.includes(k) ? "s" : ""; return `<button type="button" class="chip ${st}" data-act="mz" data-id="${esc(e.id)}" data-k="${k}" aria-pressed="${!!st}">${esc(z[2])}${st === "p" ? " · principal" : st === "s" ? " · secondaire" : ""}</button>`; }).join("")}</div></div>
     </div><button type="button" class="btn" data-act="save-exo" data-id="${esc(e.id)}">Enregistrer</button></div>`;
   return h;
@@ -1137,7 +1140,7 @@ document.addEventListener("click", async (ev) => {
     case "save-exo": {
       const e = DB.exercices.find((q) => q.id === b.dataset.id);
       e.nom = $("#e-nom").value.trim() || e.nom; e.mode = $("#e-mode").value; e.min = Math.max(1, Math.round(num($("#e-min").value))); e.max = Math.max(e.min, Math.round(num($("#e-max").value)));
-      e.incr = Math.max(0, num($("#e-incr").value)); e.repos = Math.max(0, Math.round(num($("#e-repos").value))); e.unite = $("#e-unite").value.trim();
+      e.incr = Math.max(0, num($("#e-incr").value)); e.repos = Math.max(0, Math.round(num($("#e-repos").value))); e.unite = $("#e-unite").value.trim(); if ($("#e-paire")) e.paire = $("#e-paire").checked;
       if ($("#e-trav")) { e.travail = Math.max(1, Math.round(num($("#e-trav").value))); e.pause = Math.max(1, Math.round(num($("#e-pause").value))); }
       saveDB(); markProg(); toast("Exercice enregistré."); return render();
     }
