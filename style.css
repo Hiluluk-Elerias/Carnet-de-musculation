@@ -213,7 +213,10 @@ body.timing main { padding-bottom: 150px; }
 .timer { position: fixed; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); z-index: 30; background: var(--ink); color: var(--surface); padding: 12px 16px; box-shadow: 0 -6px 24px rgba(0,0,0,.25); }
 .timer-inner { max-width: 680px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
 .t-time { font-family: var(--display); font-size: 58px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--timer); }
-.timer.over .t-time { color: var(--surface); }
+.timer.over { background: #166534; }
+.timer.over .t-time { color: #fff; }
+.timer.over .t-bar i { background: #fff; }
+.timer.over [data-act=t-minus], .timer.over [data-act=t-plus] { display: none; }
 .t-ctrl { display: flex; gap: 6px; }
 .t-ctrl button { background: color-mix(in srgb, var(--surface) 14%, transparent); color: inherit; border: 0; border-radius: 10px; padding: 12px; font-weight: 600; }
 .t-bar { grid-column: 1 / -1; height: 6px; background: color-mix(in srgb, var(--surface) 18%, transparent); border-radius: 3px; overflow: hidden; }

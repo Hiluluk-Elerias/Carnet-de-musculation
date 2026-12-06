@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.11.0";
+const APP_VERSION = "1.11.1";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -508,7 +508,7 @@ function tickSequence() {
 }
 
 function startTimer(sec, label) {
-  T.total = sec; T.end = Date.now() + sec * 1000; T.running = true; T.buzzed = false; T.label = label;
+  T.total = sec; T.end = Date.now() + sec * 1000; T.running = true; T.buzzed = false; T.effort = false; T.label = label;
   scheduleAlert(sec);
   $("#timer").hidden = false; $("#timer").classList.remove("over"); document.body.classList.add("timing");
   $("#t-next").innerHTML = label;
@@ -518,7 +518,7 @@ function adjustTimer(delta) {
   if (!T.running) return;
   T.end += delta * 1000; T.total = Math.max(1, T.total + delta);
   const left = (T.end - Date.now()) / 1000;
-  if (left > 0) { T.buzzed = false; $("#timer").classList.remove("over"); scheduleAlert(left); } else cancelAlert();
+  if (left > 0) { T.buzzed = false; T.effort = false; $("#timer").classList.remove("over"); $("#t-next").innerHTML = T.label; scheduleAlert(left); } else cancelAlert();
   tickTimer();
 }
 function stopTimer() { const was = T.running; T.running = false; cancelAlert(); $("#timer").hidden = true; document.body.classList.remove("timing"); if (was) updateOngoing(); }
@@ -526,8 +526,10 @@ function tickTimer() {
   if (SEQ.on) return tickSequence();
   if (!T.running) return;
   const left = Math.round((T.end - Date.now()) / 1000), a = Math.abs(left);
-  $("#t-time").textContent = (left < 0 ? "+" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
-  $("#t-bar").style.width = Math.max(0, Math.min(100, (left / T.total) * 100)) + "%";
+  // Repos fini : le minuteur devient le chrono de la série en cours (il compte en positif).
+  $("#t-time").textContent = Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
+  $("#t-bar").style.width = left <= 0 ? "100%" : Math.max(0, Math.min(100, (left / T.total) * 100)) + "%";
+  if (left <= 0 && !T.effort) { T.effort = true; $("#t-next").innerHTML = `<b>Série en cours</b> · ${T.label.replace(/^Ensuite : /, "")} · OK quand elle est faite`; }
   if (left <= 0 && !T.buzzed) { T.buzzed = true; $("#timer").classList.add("over"); if (UI.focusPending) { UI.focusPending = false; focusCurrent(); } try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 500]); } catch (e) {} }
 }
 setInterval(() => { tickTimer(); tickChrono(); }, 250);
@@ -1109,7 +1111,7 @@ document.addEventListener("click", async (ev) => {
   switch (act) {
     case "t-plus": return SEQ.on ? null : adjustTimer(15);
     case "t-minus": return SEQ.on ? endSequence(false) : adjustTimer(-15);
-    case "t-stop": return SEQ.on ? endSequence(true) : stopTimer();
+    case "t-stop": if (SEQ.on) return endSequence(true); if (T.effort && DRAFT) { const c = currentSet(), e = c && exo(DRAFT.exercices[c.xi].exo); if (c && !isTemps(e) && !isInter(e)) { stopTimer(); return markNextSet(); } } return stopTimer();
     case "start": audioCtx(); return startSeance(b.dataset.id);
     case "start-dl": audioCtx(); return startSeance(b.dataset.id, true);
     case "ap-mode": UI.apercuDl = b.dataset.v === "1" ? b.dataset.id : null; return render();
