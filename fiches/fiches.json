@@ -550,5 +550,32 @@
   "respiration": "Inspire et gaine-toi avant de descendre, souffle en fin de poussée.",
   "apport": "C'est l'exercice principal pour développer les pectoraux : amplitude complète et charge facile à augmenter de 1 à 2,5 kg, idéal pour progresser régulièrement. Il équilibre aussi l'épaule du grimpeur, très sollicitée en traction, en renforçant les muscles de la poussée.",
   "dessin": "fiches/plat/developpe-couche.svg"
+ },
+ "rotation-externe-couche": {
+  "titre": "Rotation externe couché sur le côté à l'haltère",
+  "principaux": [
+   "Infra-épineux",
+   "Petit rond (coiffe des rotateurs)"
+  ],
+  "secondaires": [
+   "Deltoïde postérieur",
+   "Trapèze (faisceau moyen)"
+  ],
+  "depart": "Allongé sur le côté gauche (pour travailler le bras droit), sur un tapis ou un banc, la tête posée sur le bras du dessous ou sur un coussin. Le bras du dessus est collé au flanc, coude plié à 90° posé sur une serviette roulée entre le coude et la taille. L'haltère est dans la main, avant-bras devant le ventre.",
+  "mouvement": [
+   "Lève l'haltère en faisant pivoter l'avant-bras autour du coude, jusqu'à ce qu'il pointe vers le plafond (ou un peu avant si l'épaule tire).",
+   "Tiens 1 seconde en haut, puis redescends en 3 secondes jusqu'à frôler le ventre.",
+   "Fais toutes les reps d'un côté, puis retourne-toi pour l'autre bras."
+  ],
+  "attention": [
+   "Le coude reste sur la serviette et plié à 90° : c'est l'avant-bras qui bouge, pas le bras.",
+   "Ne roule pas le buste vers l'arrière pour aider : les hanches et les épaules restent empilées.",
+   "Charge légère : vise 12 à 15 reps propres. Si tu dois balancer ou tourner le buste, c'est trop lourd.",
+   "Amplitude sans douleur ; une gêne à l'avant de l'épaule, c'est le signal de réduire l'amplitude.",
+   "La résistance est maximale en bas et presque nulle en haut : soigne surtout le début de la montée et la fin de la descente."
+  ],
+  "respiration": "Souffle en montant, inspire en redescendant.",
+  "apport": "C'est un exercice de prévention pure. La coiffe des rotateurs stabilise la tête de l'humérus, alors que les tractions et les dorsaux tirent l'épaule en rotation interne. Renforcer les rotateurs externes protège l'épaule du grimpeur, surtout sur les prises lointaines, les jetés et les épaules bras tendus. Couché avec un haltère, la charge est exacte et sans frottement : la progression se lit d'une séance à l'autre.",
+  "dessin": "fiches/plat/rotation-externe-couche.svg"
  }
 }

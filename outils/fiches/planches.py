@@ -2,7 +2,7 @@
 import os
 import sys
 from moteur import *
-from vues import ex_rotation_externe, ex_extensions_doigts, ex_extension_poignet
+from vues import ex_rotation_externe, ex_extensions_doigts, ex_extension_poignet, ex_rotation_externe_couche
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'fiches', 'svg')
 
@@ -601,6 +601,7 @@ EXOS = {
     'rowing-inverse': ex_rowing_inverse, 'curl-inverse': ex_curl_inverse, 'tractions': ex_tractions, 'face-pull': ex_face_pull,
     'releves-jambes': ex_releves, 'gainage-planche': ex_gainage, 'poutre-repeaters': ex_poutre,
     'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus, 'developpe-couche': ex_developpe_couche,
+    'rotation-externe-couche': ex_rotation_externe_couche,
 }
 
 
@@ -617,7 +618,7 @@ def generate(eid):
         caps = spec.get('captions') or LEG.get(eid) or ['1 · Départ', '2 · Arrivée']
         d = os.path.join(os.path.dirname(SORTIE), 'plat'); os.makedirs(d, exist_ok=True)
         frames = list(spec['frames']); caps = list(caps[:len(frames)])
-        if spec.get('planche_frame') is not None and eid == 'rotation-externe':
+        if spec.get('planche_frame') is not None and eid in ('rotation-externe', 'rotation-externe-couche'):
             frames.append(spec['planche_frame']); caps.append('Muscles (vue de dos)')
         open(os.path.join(d, f'{eid}.svg'), 'w').write(render_svg(frames, captions=caps,
              layout='col' if spec.get('wide') else 'row', align=spec.get('align', 'bottom')))

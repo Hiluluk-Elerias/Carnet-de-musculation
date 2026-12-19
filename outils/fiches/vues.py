@@ -259,3 +259,48 @@ def ex_extension_poignet():
     labels = [('ext_rad', 'Extenseurs radiaux du poignet', 'p', 'L'), ('ext_dig', 'Extenseur des doigts', 'p', 'L'),
               ('ext_uln', 'Extenseur ulnaire du poignet', 's', 'L')]
     return dict(frames=frames, planche=1, labels=labels, wide=True, captions=['1 · Poignet relevé', '2 · Descente lente'])
+
+
+# ------------------------------------------------------------------ rotation externe couché sur le côté
+def _couche(inner):
+    """Bascule une vue de face debout en position couchée sur le côté gauche (tête à droite, bras droit au-dessus)."""
+    out = Frame(inner.hl)
+    rot = lambda p: (p[1], -p[0])
+    out.add(30, f'<g transform="matrix(0,1,-1,0,0,0)">{inner.svg()}</g>', [rot(p) for p in inner.pts])
+    out.anchors = {k: rot(v) for k, v in inner.anchors.items()}
+    return out, rot
+
+
+def ex_rotation_externe_couche():
+    hl_back = {'infra': 'p', 'teres': 'p', 'delt_post': 's', 'trap': 's'}
+    frames = []
+    for ph in (0, 1):
+        fr = Frame({})
+        # jambes (coordonnées « debout »), la gauche dessous
+        for sx, z in ((1, 20), (-1, 22)):
+            capsule(fr, z, (sx * 8.6, 68.0), (sx * 9.4, 26.0), 7.4, 5.2)
+            capsule(fr, z + 0.5, (sx * 9.4, 26.0), (sx * 9.8, -12.0), 5.0, 3.4)
+        front_body(fr, None, {})
+        # bras gauche (dessous) tendu dans le prolongement, sous la tête
+        deltoid(fr, 1, 40, None)
+        arm_front(fr, 1, (14.2, 164.0), (12.6, 190.0), 36)
+        # bras droit (dessus) : coude au flanc sur une serviette, avant-bras qui pivote
+        elbow = (-20.8, 113.6)
+        wrist = (-1.6, 110.6) if ph == 0 else (-40.8, 112.0)
+        shape(fr, 34, ellipse_pts((-17.2, 116.0), 4.2, 2.1, 0, 10), '#ffffff', '#9aa0a8', 0.5)
+        g = arm_front(fr, -1, elbow, wrist, 60)
+        deltoid(fr, -1, 61.5, None)
+        out, rot = _couche(fr)
+        hand = rot(g)
+        plate(out, hand, 5.2, 70, opacity=0.55)
+        floor(out, -21.0, -22.0, 200.0)
+        if ph == 0:
+            arrow(out, [(101.0, 6.0), (96.0, 22.0), (101.0, 38.0)])
+        else:
+            text(out, 95, (88.0, 46.0), 'descente en 3 s', 7.0, 'end', '#1f2a37', 600)
+        frames.append(out)
+    pl = ex_rotation_externe()['planche_frame']
+    labels = [('infra', 'Infra-épineux', 'p', 'R'), ('teres', 'Petit rond', 'p', 'R'), ('delt_post', 'Deltoïde postérieur', 's', 'R'),
+              ('trap', 'Trapèze (faisceau moyen)', 's', 'L')]
+    return dict(frames=frames, planche_frame=pl, labels=labels, wide=True,
+                captions=['1 · Avant-bras devant le ventre', '2 · Avant-bras vers le plafond'])
