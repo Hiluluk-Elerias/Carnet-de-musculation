@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.12.0";
+const APP_VERSION = "1.13.0";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -129,7 +129,8 @@ function bestOf(exoId, seances = DB.seances) {
 function stagnation(exoId) {
   const e = exo(exoId);
   let h = historyOf(exoId);
-  const lastDl = h.map((o) => !!o.s.decharge).lastIndexOf(true);
+  // Une décharge ou une reprise remet le compteur à zéro.
+  const lastDl = h.map((o) => !!(o.s.decharge || o.s.reprise)).lastIndexOf(true);
   if (lastDl >= 0) h = h.slice(lastDl + 1);
   h = h.filter((o) => !o.s.decharge);
   if (h.length < 4) return false;
@@ -146,7 +147,12 @@ function suggest(exoId, defaultSets, opts = {}) {
   const e = exo(exoId), k = vKey(e);
   const h = historyOf(exoId);
   const last = h.length ? h[h.length - 1] : null;
-  if (!last) return { kg: 0, reps: e.min, n: defaultSets || 3, consigne: "Première fois : choisis une charge que tu tiens proprement.", last: null, stagne: false };
+  const mode = opts.decharge === "reprise" ? "reprise" : opts.decharge ? "decharge" : "";
+  if (!last) {
+    const dp = opts.depart;
+    if (dp && (dp.kg !== undefined || dp.reps !== undefined)) return { kg: num(dp.kg), reps: dp.reps !== undefined ? num(dp.reps) : e.min, n: defaultSets || 3, consigne: "Première fois : charge de départ proposée, ajuste si besoin.", last: null, depart: true, stagne: false };
+    return { kg: 0, reps: e.min, n: defaultSets || 3, consigne: "Première fois : choisis une charge que tu tiens proprement.", last: null, stagne: false };
+  }
   const ws = workSets(last.x);
   const kg = Math.max(...ws.map((z) => num(z.kg)));
   const atKg = ws.filter((z) => num(z.kg) === kg);
@@ -162,6 +168,15 @@ function suggest(exoId, defaultSets, opts = {}) {
     else out = { kg, reps: val, consigne: "Haut de fourchette atteint : ajoute une série ou ralentis la descente." };
   } else out = { kg, reps: Math.min(e.max, val + (isTemps(e) ? (d <= 2 ? 10 : 5) : d <= 2 ? 2 : 1)), consigne: `Même charge, ${isTemps(e) ? "on tient plus longtemps" : "on ajoute des " + vUnit(e)}.` };
   const stagne = stagnation(exoId);
+  if (mode === "reprise") {
+    // Reprise après une pause : on repart de la dernière perf, charge −10 %, même nombre de séries.
+    if (isTemps(e)) out = { kg, reps: Math.max(e.min, Math.round((val * 0.8) / 5) * 5) };
+    else if (isCorps(e)) out = kg > 0 && e.incr > 0 ? { kg: Math.max(0, kg - e.incr), reps: Math.max(e.min, Math.min(e.max, val)) } : { kg, reps: Math.max(e.min, Math.min(e.max, val - 1)) };
+    else out = { kg: Math.max(0, Math.floor((kg * 0.9) / pas(e) + 1e-9) * pas(e)), reps: Math.max(e.min, Math.min(e.max, val)) };
+    out.consigne = `Reprise : environ −10 % par rapport au ${dateShort(last.s.date)}, garde 2 à 3 reps en réserve.`;
+    out.kg = Math.round(out.kg * 100) / 100;
+    return { ...out, n, last, stagne: false };
+  }
   if (opts.decharge) {
     if (hasE1rm(e) && !isCorps(e)) out.kg = Math.max(0, Math.round((out.kg * 0.9) / pas(e)) * pas(e));
     else if (isCorps(e) && e.incr > 0) out.kg = out.kg - e.incr;
@@ -540,14 +555,21 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ============================================================ Séance en cours
-function newDraftExo(exoId, bloc, n, decharge) {
-  const s = suggest(exoId, n, { decharge }), e = exo(exoId);
-  return { exo: exoId, bloc: bloc || "", difficulte: null, note: "", saute: false, series: Array.from({ length: s.n }, () => ({ t: "T", kg: s.kg, [vKey(e)]: s.reps, ok: false })) };
+const draftMode = () => (DRAFT && DRAFT.reprise ? "reprise" : !!(DRAFT && DRAFT.decharge));
+/** Jours depuis la dernière séance enregistrée (null s'il n'y en a pas). */
+function joursPause() {
+  const d = DB.seances.map((s) => s.date || "").sort().pop();
+  return d ? Math.round((new Date(todayISO()) - new Date(d)) / 86400000) : null;
+}
+const PAUSE_REPRISE = 10;
+function newDraftExo(exoId, bloc, n, decharge, depart) {
+  const s = suggest(exoId, n, { decharge, depart }), e = exo(exoId);
+  return { exo: exoId, bloc: bloc || "", ...(depart ? { depart } : {}), difficulte: null, note: "", saute: false, series: Array.from({ length: s.n }, () => ({ t: "T", kg: s.kg, [vKey(e)]: s.reps, ok: false })) };
 }
 function startSeance(progId, decharge = false) {
   const p = DB.programmes.find((x) => x.id === progId);
   if (!p) return;
-  DRAFT = { id: uid(), num: nextNum(), programme: p.id, nomProgramme: p.nom, date: todayISO(), debut: Date.now(), decharge: !!decharge, exercices: p.items.map((it) => newDraftExo(it.exo, it.bloc, it.series, decharge)) };
+  DRAFT = { id: uid(), num: nextNum(), programme: p.id, nomProgramme: p.nom, date: todayISO(), debut: Date.now(), decharge: decharge === true, reprise: decharge === "reprise", exercices: p.items.map((it) => newDraftExo(it.exo, it.bloc, it.series, decharge, it.depart)) };
   saveDraft(); askNotifications(); wakeLock(true);
   location.hash = "#seance";
 }
@@ -609,6 +631,7 @@ function finishPreview() {
   }).filter((x) => x.series.length);
   const seance = { id: DRAFT.id, num: DRAFT.num, date: DRAFT.date, programme: DRAFT.programme, debut: new Date(DRAFT.debut).toISOString(), duree: Math.round((Date.now() - DRAFT.debut) / 1000), pc: poidsActuel(), exercices: done };
   if (DRAFT.decharge) seance.decharge = true;
+  if (DRAFT.reprise) seance.reprise = true;
   const others = DB.seances.filter((s) => s.id !== seance.id);
   const records = [];
   done.forEach((x) => {
@@ -725,14 +748,16 @@ function viewAccueil() {
   }
   h += `<div class="stats"><div class="stat"><b>${all.length}</b><span>séances</span></div><div class="stat"><b>${thisMonth}</b><span>ce mois-ci</span></div><div class="stat"><b>${last ? dateShort(last.date) : "—"}</b><span>dernière séance</span></div></div>`;
   h += `<p class="muted small">Poids de corps utilisé : <b>${fmt(poidsActuel(), 1)} kg</b>${CFG.poidsAuto && POIDS.list.length ? " (moyenne 7 jours du carnet nutrition)" : ""}.</p>`;
+  const pause = joursPause(), rep = !DRAFT && pause !== null && pause >= PAUSE_REPRISE;
+  if (rep) h += `<div class="banner"><b>Reprise après ${pause} jours sans séance.</b> Les charges ci-dessous sont allégées d'environ 10 % par rapport à ta dernière perf, avec le même nombre de séries. « Commencer » lance une séance de reprise ; la progression normale repart ensuite.</div>`;
   h += `<h2>Programmes</h2>`;
   DB.programmes.forEach((p) => {
     const lastP = all.find((s) => s.programme === p.id);
     const stag = p.items.filter((it) => stagnation(it.exo)).map((it) => exo(it.exo).nom);
     if (stag.length && !DRAFT) h += `<div class="banner warn"><b>Décharge conseillée</b> pour ${esc(p.nom)} : pas de progrès depuis 3 séances sur ${stag.map(esc).join(", ")}. Une séance plus légère (−10 %, une série de moins) aide à repartir.<div class="row" style="margin-top:8px"><button type="button" class="btn secondary" data-act="start-dl" data-id="${esc(p.id)}">Séance de décharge</button></div></div>`;
     h += `<div class="card"><a class="row link" href="#apercu/${esc(p.id)}"><div class="grow"><h3>${esc(p.nom)}</h3><div class="muted small">${p.items.length} exercices · ${lastP ? "dernière fois le " + dateLong(lastP.date) : "jamais fait"}</div></div><span class="muted" aria-hidden="true">›</span></a>
-      ${progTable(p, false, true)}
-      <div class="row"><button type="button" class="btn grow" data-act="start" data-id="${esc(p.id)}" ${DRAFT ? "disabled" : ""}>Commencer</button><a class="btn secondary" href="#apercu/${esc(p.id)}">Détail</a><a class="btn secondary" href="#programme/${esc(p.id)}">Modifier</a></div></div>`;
+      ${progTable(p, rep ? "reprise" : false, true)}
+      <div class="row"><button type="button" class="btn grow" data-act="${rep ? "start-rep" : "start"}" data-id="${esc(p.id)}" ${DRAFT ? "disabled" : ""}>Commencer</button><a class="btn secondary" href="#apercu/${esc(p.id)}">Détail</a><a class="btn secondary" href="#programme/${esc(p.id)}">Modifier</a></div></div>`;
   });
   h += `<button type="button" class="btn secondary" data-act="new-prog">Nouveau programme</button>`;
   return h;
@@ -742,13 +767,21 @@ function viewAccueil() {
 function viewApercu(id) {
   const p = DB.programmes.find((x) => x.id === id);
   if (!p) { header("Programme introuvable"); return `<p><a href="#accueil">Retour</a></p>`; }
-  const dl = UI.apercuDl === id;
-  header(p.nom, `Séance ${nextNum()} · ${dateLong(todayISO())}${dl ? " · décharge" : ""}`);
-  let h = `<div class="seg" role="group" aria-label="Type de séance"><button type="button" data-act="ap-mode" data-id="${esc(p.id)}" data-v="0" aria-pressed="${!dl}">Séance normale</button><button type="button" data-act="ap-mode" data-id="${esc(p.id)}" data-v="1" aria-pressed="${dl}">Séance de décharge</button></div>`;
+  const pause = joursPause();
+  const m = UI.apercuMode && UI.apercuMode.id === id ? UI.apercuMode.m : pause !== null && pause >= PAUSE_REPRISE ? "reprise" : "";
+  const dl = m === "reprise" ? "reprise" : m === "decharge";
+  const lib = { "": "", decharge: " · décharge", reprise: " · reprise" };
+  header(p.nom, `Séance ${nextNum()} · ${dateLong(todayISO())}${lib[m]}`);
+  const btn = (v, t) => `<button type="button" data-act="ap-mode" data-id="${esc(p.id)}" data-v="${v}" aria-pressed="${m === v}">${t}</button>`;
+  let h = `<div class="seg" role="group" aria-label="Type de séance">${btn("", "Normale")}${btn("reprise", "Reprise")}${btn("decharge", "Décharge")}</div>`;
+  if (m === "reprise") h += `<p class="muted small">Après une pause${pause ? ` (${pause} jours depuis ta dernière séance)` : ""} : charges à environ −10 % de ta dernière perf, même nombre de séries, 2 à 3 reps en réserve. La progression normale reprend à la séance suivante.</p>`;
+  else if (m === "decharge") h += `<p class="muted small">Séance plus légère pour relancer une progression qui stagne : −10 % et une série de moins.</p>`;
   h += `<div class="card">${progTable(p, dl, false)}</div>`;
-  const notes = p.items.map((it) => { const s = suggest(it.exo, it.series, { decharge: dl }); return s.last ? `<li><b>${esc(it.bloc ? it.bloc + " · " : "")}${esc(exo(it.exo).nom)}</b>${s.stagne && !dl ? ' <span class="pr">Stagnation</span>' : ""} — ${esc(s.consigne)}</li>` : ""; }).join("");
+  const notes = p.items.map((it) => { const s = suggest(it.exo, it.series, { decharge: dl, depart: it.depart }); return s.last || s.depart ? `<li><b>${esc(it.bloc ? it.bloc + " · " : "")}${esc(exo(it.exo).nom)}</b>${s.stagne && !m ? ' <span class="pr">Stagnation</span>' : ""} — ${esc(s.consigne)}</li>` : ""; }).join("");
   if (notes) h += `<div class="card"><h3>Pourquoi ces charges</h3><ul class="notes">${notes}</ul></div>`;
-  h += `<div class="row"><a class="btn secondary" href="#programme/${esc(p.id)}">Modifier</a><button type="button" class="btn grow" data-act="${dl ? "start-dl" : "start"}" data-id="${esc(p.id)}" ${DRAFT ? "disabled" : ""}>${DRAFT ? "Une séance est déjà en cours" : dl ? "Commencer la décharge" : "Commencer la séance"}</button></div>`;
+  const act = m === "reprise" ? "start-rep" : m === "decharge" ? "start-dl" : "start";
+  const txt = m === "reprise" ? "Commencer la reprise" : m === "decharge" ? "Commencer la décharge" : "Commencer la séance";
+  h += `<div class="row"><a class="btn secondary" href="#programme/${esc(p.id)}">Modifier</a><button type="button" class="btn grow" data-act="${act}" data-id="${esc(p.id)}" ${DRAFT ? "disabled" : ""}>${DRAFT ? "Une séance est déjà en cours" : txt}</button></div>`;
   return h;
 }
 /** Charge écrite comme dans le carnet : « Poids du corps », « 2 × 12 kg » pour les haltères. */
@@ -767,7 +800,7 @@ function progTable(p, dl, compact) {
   let rows = "";
   groupBlocs(p.items).forEach((g) => {
     g.items.forEach(({ it }, k) => {
-      const e = exo(it.exo), s = suggest(it.exo, it.series, { decharge: dl });
+      const e = exo(it.exo), s = suggest(it.exo, it.series, { decharge: dl, depart: it.depart });
       let ens = restLabel(e.repos);
       if (g.ss) ens += k < g.items.length - 1 ? `, puis ${g.items[k + 1].it.bloc}` : `, puis retour ${g.items[0].it.bloc}`;
       const sous = [isInter(e) ? `${num(e.travail) || 7} s / ${num(e.pause) || 3} s` : "", compact ? "" : `Repos ${ens}`].filter(Boolean).join(" · ");
@@ -793,7 +826,7 @@ function goalHtml(s, e) {
 
 function viewSeance() {
   if (!DRAFT) { location.hash = "#accueil"; return ""; }
-  header(`Séance ${DRAFT.num}`, esc(DRAFT.nomProgramme) + (DRAFT.decharge ? " · décharge" : ""), `<span class="chrono" id="chrono">${dur((Date.now() - DRAFT.debut) / 1000)}</span>`);
+  header(`Séance ${DRAFT.num}`, esc(DRAFT.nomProgramme) + (DRAFT.decharge ? " · décharge" : DRAFT.reprise ? " · reprise" : ""), `<span class="chrono" id="chrono">${dur((Date.now() - DRAFT.debut) / 1000)}</span>`);
   const st = draftStats();
   let h = `<div class="row wrap"><label class="field grow" for="d-date"><span>Date</span><input type="date" id="d-date" data-bind="date" value="${esc(DRAFT.date)}"></label>
     <div class="stat" style="flex:0 0 auto"><b>${st.sets}</b><span>séries</span></div><div class="stat" style="flex:0 0 auto"><b>${fmt(st.vol, 0)}</b><span>kg soulevés</span></div></div>`;
@@ -807,7 +840,7 @@ function viewSeance() {
   return h;
 }
 function exoCard(x, xi) {
-  const e = exo(x.exo), k = vKey(e), s = suggest(x.exo, x.series.filter((z) => z.t !== "E").length, { decharge: DRAFT.decharge }), prev = prevSetsOf(x.exo);
+  const e = exo(x.exo), k = vKey(e), s = suggest(x.exo, x.series.filter((z) => z.t !== "E").length, { decharge: draftMode(), depart: x.depart }), prev = prevSetsOf(x.exo);
   const dAuto = !x.difficulte ? diffOf(x) : null;
   const complete = x.series.length && x.series.every((z) => z.ok) && diffOf(x);
   const chrono = isTemps(e) || isInter(e);
@@ -816,7 +849,7 @@ function exoCard(x, xi) {
     <div class="ex-meta">${fourchette(e)} · repos ${restLabel(e.repos)}${isInter(e) ? ` · ${num(e.travail) || 7} s / ${num(e.pause) || 3} s` : ""}${e.unite ? " · " + esc(e.unite) : ""}</div></div>
     ${hasFiche(x.exo) ? `<button type="button" class="mini" data-act="fiche" data-exo="${esc(x.exo)}">Fiche</button>` : ""}<button type="button" class="mini" data-act="x-menu" data-x="${xi}" aria-label="Options de l'exercice">•••</button></div>`;
   if (x.saute) return h + `<button type="button" class="btn secondary" data-act="x-skip" data-x="${xi}">Reprendre cet exercice</button></section>`;
-  h += `<div class="hint-row"><div class="goal-row">${goalHtml(s, e)}</div><p class="muted small">${s.stagne && !DRAFT.decharge ? '<span class="pr">Stagnation</span> ' : ""}${esc(s.consigne)}</p></div>
+  h += `<div class="hint-row"><div class="goal-row">${goalHtml(s, e)}</div><p class="muted small">${s.stagne && !DRAFT.decharge && !DRAFT.reprise ? '<span class="pr">Stagnation</span> ' : ""}${esc(s.consigne)}</p></div>
     <table class="sets"><thead><tr><th scope="col">Série</th><th scope="col">Précédent</th><th scope="col">${isCorps(e) ? "± kg" : "kg"}</th><th scope="col">${isTemps(e) ? "Sec." : isInter(e) ? "Susp." : "Reps"}</th><th scope="col"><span class="sr">Fait</span>${chrono ? "▶" : "✓"}</th></tr></thead><tbody>`;
   let wn = 0;
   x.series.forEach((z, si) => {
@@ -888,7 +921,7 @@ function viewTableau() {
 function viewSeanceDetail(id) {
   const s = DB.seances.find((x) => x.id === id);
   if (!s) { header("Séance introuvable"); return `<p>Cette séance n'existe plus. <a href="#historique">Retour à l'historique</a></p>`; }
-  header(`Séance ${s.num}`, esc(dateLong(s.date)) + (s.decharge ? " · décharge" : "") + (s.pc ? ` · ${fmt(s.pc, 1)} kg` : ""));
+  header(`Séance ${s.num}`, esc(dateLong(s.date)) + (s.decharge ? " · décharge" : s.reprise ? " · reprise" : "") + (s.pc ? ` · ${fmt(s.pc, 1)} kg` : ""));
   const others = DB.seances.filter((x) => (x.date || "") < (s.date || "") || ((x.date || "") === (s.date || "") && x.num < s.num));
   let h = `<div class="stats"><div class="stat"><b>${s.duree ? dur(s.duree) : "—"}</b><span>durée</span></div><div class="stat"><b>${s.exercices.reduce((t, x) => t + workSets(x).length, 0)}</b><span>séries</span></div><div class="stat"><b>${fmt(seanceVolume(s), 0)}</b><span>kg soulevés</span></div></div>`;
   s.exercices.forEach((x) => {
@@ -982,7 +1015,7 @@ function viewExercice(id) {
   h += hasE1rm(e)
     ? `<div class="card"><h3>1RM estimé par séance</h3>${lineChart(hist.map(({ s, x }) => ({ y: Math.max(...workSets(x).map((z) => e1rm(z.kg, z.reps, e, s.pc))), label: dateShort(s.date) })), "kg")}</div>`
     : `<div class="card"><h3>${isTemps(e) ? "Durée max par séance" : "Lest max par séance"}</h3>${lineChart(hist.map(({ s, x }) => ({ y: Math.max(...workSets(x).map((z) => (isTemps(e) ? num(z.sec) : num(z.kg)))), label: dateShort(s.date) })), isTemps(e) ? "s" : "kg")}</div>`;
-  h += `<div class="card"><h3>Historique</h3><div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Séries</th><th>Diff.</th></tr></thead><tbody>${hist.slice().reverse().map(({ s, x }) => { const d = DIFF.find((z) => z.v === diffOf(x)); return `<tr><td><a href="#historique/${esc(s.id)}">${dateShort(s.date)}</a>${s.decharge ? '<div class="muted small">décharge</div>' : ""}</td><td>${workSets(x).map((z) => `${esc(kgLabel(z.kg, e).replace(" kg", ""))}×${vOf(z, e)}${isTemps(e) ? "s" : ""}`).join(", ")}${x.note ? `<div class="muted small">${esc(x.note)}</div>` : ""}</td><td class="n">${d ? `<span class="pill" style="background:${d.c}">${d.v}</span>` : "—"}</td></tr>`; }).join("") || '<tr><td colspan="3" class="muted">Pas encore fait.</td></tr>'}</tbody></table></div></div>`;
+  h += `<div class="card"><h3>Historique</h3><div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Séries</th><th>Diff.</th></tr></thead><tbody>${hist.slice().reverse().map(({ s, x }) => { const d = DIFF.find((z) => z.v === diffOf(x)); return `<tr><td><a href="#historique/${esc(s.id)}">${dateShort(s.date)}</a>${s.decharge ? '<div class="muted small">décharge</div>' : s.reprise ? '<div class="muted small">reprise</div>' : ""}</td><td>${workSets(x).map((z) => `${esc(kgLabel(z.kg, e).replace(" kg", ""))}×${vOf(z, e)}${isTemps(e) ? "s" : ""}`).join(", ")}${x.note ? `<div class="muted small">${esc(x.note)}</div>` : ""}</td><td class="n">${d ? `<span class="pill" style="background:${d.c}">${d.v}</span>` : "—"}</td></tr>`; }).join("") || '<tr><td colspan="3" class="muted">Pas encore fait.</td></tr>'}</tbody></table></div></div>`;
   h += `<div class="card"><h3>Réglages de l'exercice</h3>
     <div class="fgrid">
       <label class="field wide" for="e-nom"><span>Nom</span><input id="e-nom" value="${esc(e.nom)}"></label>
@@ -1115,7 +1148,8 @@ document.addEventListener("click", async (ev) => {
     case "t-stop": if (SEQ.on) return endSequence(true); if (T.effort && DRAFT) { const c = currentSet(), e = c && exo(DRAFT.exercices[c.xi].exo); if (c && !isTemps(e) && !isInter(e)) { stopTimer(); return markNextSet(); } } return stopTimer();
     case "start": audioCtx(); return startSeance(b.dataset.id);
     case "start-dl": audioCtx(); return startSeance(b.dataset.id, true);
-    case "ap-mode": UI.apercuDl = b.dataset.v === "1" ? b.dataset.id : null; return render();
+    case "start-rep": audioCtx(); return startSeance(b.dataset.id, "reprise");
+    case "ap-mode": UI.apercuMode = { id: b.dataset.id, m: b.dataset.v }; return render();
     case "tab-prog": UI.tabProg = b.dataset.v; return render();
     case "upd-web": return reloadLatest();
     case "upd-apk": return installApk();
@@ -1143,10 +1177,10 @@ document.addEventListener("click", async (ev) => {
       if (r === "warm") { const e = exo(X.exo), k = vKey(e), f = X.series[0] || { kg: 0, [k]: 8 }; X.series.unshift({ t: "E", kg: isCorps(e) ? num(f.kg) : Math.round(num(f.kg) * 0.5), [k]: Math.max(5, num(f[k])), ok: false }); }
       if (r === "skip") X.saute = !X.saute;
       if (r === "remove") DRAFT.exercices.splice(xi, 1);
-      if (r === "swap") { const id = await pickExercise("Remplacer par", DRAFT.exercices.map((q) => q.exo)); if (id) DRAFT.exercices[xi] = newDraftExo(id, X.bloc, X.series.filter((q) => q.t !== "E").length, DRAFT.decharge); }
+      if (r === "swap") { const id = await pickExercise("Remplacer par", DRAFT.exercices.map((q) => q.exo)); if (id) DRAFT.exercices[xi] = newDraftExo(id, X.bloc, X.series.filter((q) => q.t !== "E").length, draftMode()); }
       saveDraft(); return render();
     }
-    case "x-add": { const id = await pickExercise("Ajouter un exercice", DRAFT.exercices.map((q) => q.exo)); if (id) { DRAFT.exercices.push(newDraftExo(id, "", 3, DRAFT.decharge)); saveDraft(); render(); } return; }
+    case "x-add": { const id = await pickExercise("Ajouter un exercice", DRAFT.exercices.map((q) => q.exo)); if (id) { DRAFT.exercices.push(newDraftExo(id, "", 3, draftMode())); saveDraft(); render(); } return; }
     case "finish": return finishSeance();
     case "abandon": {
       const ok = await modal("Abandonner la séance ?", "<p>Rien ne sera enregistré.</p>", [{ label: "Non", cls: "secondary", value: false }, { label: "Abandonner", cls: "danger", value: true }]);
