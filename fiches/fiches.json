@@ -634,5 +634,32 @@
   "respiration": "Inspire en descendant, souffle en poussant.",
   "apport": "Avec les pieds surélevés, une plus grande part du poids du corps repose sur les mains et l'angle de poussée remonte : la partie haute et le milieu des pectoraux travaillent davantage qu'en pompe classique. Placée en fin de séance B, elle ajoute du volume de pectoraux sans gêner le travail des jambes, et l'exercice se fait sans autre matériel que le banc.",
   "dessin": "fiches/plat/pompes-declinees.svg"
+ },
+ "ecarte-poulie-basse": {
+  "titre": "Écarté unilatéral à la poulie basse (de bas en haut)",
+  "principaux": [
+   "Grand pectoral (partie haute, sous la clavicule)",
+   "Deltoïde antérieur"
+  ],
+  "secondaires": [
+   "Biceps (maintient le coude)"
+  ],
+  "depart": "Mets la poulie en position basse avec une poignée simple. Tourne le dos au rack, la poulie derrière toi et un peu sur le côté du bras qui travaille. Saisis la poignée, puis avance d'un grand pas pour que le câble soit tendu : pieds décalés, buste droit ou très légèrement penché en avant, poitrine sortie, omoplates serrées et basses. Le bras pend un peu en arrière et sur le côté, main près de la hanche, paume vers l'avant, coude légèrement fléchi. Pose l'autre main sous ta clavicule pour sentir le haut du pectoral.",
+  "mouvement": [
+   "Monte la main vers l'avant et vers le centre, en arc de cercle, comme pour lancer une balle par en dessous. Le coude garde le même angle du début à la fin.",
+   "Arrête-toi quand la main arrive devant toi à hauteur du menton, légèrement au-delà du milieu du corps.",
+   "Serre 1 seconde en pensant « ramener le bras vers la clavicule opposée ».",
+   "Redescends lentement, en 2 à 3 secondes, jusqu'à la hanche. Fais toutes les reps d'un côté, puis change de bras."
+  ],
+  "attention": [
+   "Charge légère (3–4 kg pour commencer) : c'est un exercice de sensation. Si tu ne tiens pas la seconde en haut, c'est trop lourd.",
+   "Ne monte pas plus haut que le menton : au-dessus, c'est surtout l'épaule qui travaille.",
+   "Épaule basse : elle ne doit pas monter vers l'oreille ni s'enrouler vers l'avant.",
+   "Coude légèrement fléchi et fixe : si tu fais un mouvement de curl, ce sont les biceps qui travaillent.",
+   "Le buste ne tourne pas et ne se cambre pas pour aider : seul le bras bouge."
+  ],
+  "respiration": "Souffle en montant la main, inspire en redescendant.",
+  "apport": "C'est le complément de l'écarté à la poulie haute : en montant de la hanche vers le menton, la trajectoire suit les fibres hautes du pectoral, sous la clavicule. Avec les pompes déclinées, il développe le haut et le milieu du torse pour un pectoral plus plein et plus plat, et il ajoute des séries de pectoraux sans fatiguer les jambes.",
+  "dessin": "fiches/plat/ecarte-poulie-basse.svg"
  }
 }
