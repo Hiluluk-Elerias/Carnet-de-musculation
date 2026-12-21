@@ -661,5 +661,29 @@
   "respiration": "Souffle en montant la main, inspire en redescendant.",
   "apport": "C'est le complément de l'écarté à la poulie haute : en montant de la hanche vers le menton, la trajectoire suit les fibres hautes du pectoral, sous la clavicule. Avec les pompes déclinées, il développe le haut et le milieu du torse pour un pectoral plus plein et plus plat, et il ajoute des séries de pectoraux sans fatiguer les jambes.",
   "dessin": "fiches/plat/ecarte-poulie-basse.svg"
+ },
+ "pronation-supination": {
+  "titre": "Pronation-supination au marteau",
+  "principaux": [
+   "Muscles qui font pivoter l'avant-bras (rond pronateur, supinateur, brachio-radial)"
+  ],
+  "secondaires": [
+   "Extenseurs et fléchisseurs du poignet (stabilisation)"
+  ],
+  "depart": "Assis, l'avant-bras posé sur la cuisse ou sur le banc, le poignet dépasse dans le vide. Tiens un haltère par une seule extrémité, comme un marteau : la charge est au-dessus de ta main, pouce vers le haut. Le coude reste posé et immobile pendant toute la série.",
+  "mouvement": [
+   "Fais pivoter lentement l'avant-bras pour amener la paume vers le bas : le manche bascule sur le côté, en 2 secondes.",
+   "Reviens au centre, pouce vers le haut, sans élan.",
+   "Continue de l'autre côté jusqu'à paume vers le haut, puis reviens au centre. Un aller-retour des deux côtés compte pour une rep."
+  ],
+  "attention": [
+   "Très léger au début : tiens l'haltère près de la charge (manche court) et éloigne la main au fil des semaines pour augmenter la difficulté, avant d'augmenter le poids.",
+   "Mouvement lent et contrôlé : pas d'élan ni de rebond en fin de rotation.",
+   "Seul l'avant-bras pivote : le coude et l'épaule ne bougent pas.",
+   "Arrête si une douleur apparaît dans le poignet (une sensation de travail dans l'avant-bras est normale)."
+  ],
+  "respiration": "Respire normalement, sans bloquer.",
+  "apport": "Sur les plats et les boules, le poignet doit résister à la rotation de l'avant-bras tout en étant chargé. Cet exercice renforce exactement ces muscles, peu travaillés par l'escalade et le reste du programme, pour protéger les poignets. Il complète l'extension du poignet et le curl inversé.",
+  "dessin": "fiches/plat/pronation-supination.svg"
  }
 }

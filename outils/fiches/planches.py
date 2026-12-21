@@ -2,7 +2,7 @@
 import os
 import sys
 from moteur import *
-from vues import ex_rotation_externe, ex_extensions_doigts, ex_extension_poignet, ex_rotation_externe_couche
+from vues import ex_rotation_externe, ex_extensions_doigts, ex_extension_poignet, ex_rotation_externe_couche, ex_pronation_supination
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'fiches', 'svg')
 
@@ -710,7 +710,7 @@ EXOS = {
     'rowing-inverse': ex_rowing_inverse, 'curl-inverse': ex_curl_inverse, 'tractions': ex_tractions, 'face-pull': ex_face_pull,
     'releves-jambes': ex_releves, 'gainage-planche': ex_gainage, 'poutre-repeaters': ex_poutre,
     'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus, 'developpe-couche': ex_developpe_couche,
-    'rotation-externe-couche': ex_rotation_externe_couche, 'ecarte-poulie': ex_ecarte_poulie, 'pompes-declinees': ex_pompes_declinees, 'ecarte-poulie-basse': ex_ecarte_poulie_basse,
+    'rotation-externe-couche': ex_rotation_externe_couche, 'ecarte-poulie': ex_ecarte_poulie, 'pompes-declinees': ex_pompes_declinees, 'ecarte-poulie-basse': ex_ecarte_poulie_basse, 'pronation-supination': ex_pronation_supination,
 }
 
 

@@ -304,3 +304,35 @@ def ex_rotation_externe_couche():
               ('trap', 'Trapèze (faisceau moyen)', 's', 'L')]
     return dict(frames=frames, planche_frame=pl, labels=labels, wide=True,
                 captions=['1 · Avant-bras devant le ventre', '2 · Avant-bras vers le plafond'])
+
+
+# ------------------------------------------------------------------ pronation-supination au marteau
+def ex_pronation_supination():
+    """Avant-bras posé sur la cuisse, haltère tenu par une extrémité : on fait pivoter l'avant-bras (vue de côté, schéma)."""
+    hl = {'brachiorad': 'p', 'pronat': 'p', 'ext_rad': 's'}
+    frames = []
+    for ph, ang in enumerate((0, 62)):
+        fr = Frame(hl)
+        shape(fr, 5, [(-86, -8.4), (-3, -8.4), (-3, -24), (-86, -24)], EQUIP['fill'], EQUIP['line'], 0.8, k=0.2)
+        arm = [(-84, 8.6), (-55, 9.6), (-28, 8.0), (0, 5.6), (0, -5.4), (-28, -7.6), (-55, -8.6), (-84, -8.2)]
+        shape(fr, 30, arm, PAL['near']['skin'], PAL['near']['skin_line'], 0.8, tag='arm', k=0.6)
+        mspindle(fr, 31, (-80, 5.6), (-20, 4.6), 2.8, hl['brachiorad'], 0.3, key='brachiorad')
+        mspindle(fr, 31.5, (-78, -1.0), (-30, -3.2), 2.6, hl['pronat'], 0.35, key='pronat')
+        mspindle(fr, 31, (-60, 2.0), (-10, 1.6), 2.0, hl['ext_rad'], 0.4, key='ext_rad')
+        c = (6.0, 0.0)
+        fist = ellipse_pts(c, 7.6, 9.6, 0, 16)
+        shape(fr, 40, fist, PAL['near']['skin'], PAL['near']['skin_line'], 0.75, tag='hand', k=0.8)
+        d = vdir(ang)  # 0 = manche vertical (pouce en haut)
+        top = add(c, mul(d, 30.0))
+        line(fr, 38, [add(c, mul(d, -6.0)), top], EQUIP['dark'], 2.6)
+        circle(fr, 39, top, 8.0, EQUIP['fill'], EQUIP['line'], 0.8)
+        circle(fr, 39.5, top, 2.4, EQUIP['dark'], EQUIP['line'], 0.5)
+        if ph == 0:
+            arrow(fr, [add(c, (-8, 40)), add(c, (12, 42)), add(c, (28, 30))])
+        else:
+            arrow(fr, [add(c, (36, 22)), add(c, (24, 40)), add(c, (4, 44))])
+            text(fr, 95, (46, -8), '2 s', 7.0, 'start', '#1f2a37', 600)
+        frames.append(fr)
+    labels = [('brachiorad', 'Brachio-radial (supination)', 'p', 'L'), ('pronat', 'Rond pronateur (pronation)', 'p', 'L'),
+              ('ext_rad', 'Extenseurs du poignet (stabilisation)', 's', 'L')]
+    return dict(frames=frames, planche=1, labels=labels, wide=True, captions=['1 · Pouce vers le haut', '2 · On bascule d\'un côté, puis de l\'autre'])
