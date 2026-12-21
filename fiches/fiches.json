@@ -606,5 +606,33 @@
   "respiration": "Souffle en ramenant le bras, inspire en l'ouvrant.",
   "apport": "Au développé couché, les triceps et l'extérieur des pectoraux font une grande partie du travail. L'écarté isole le pectoral : en amenant la main au-delà du milieu du corps, il travaille la contraction complète du muscle, là où la partie proche du sternum est la plus sollicitée. Avec une seule poulie, on travaille un bras à la fois, ce qui aide aussi à mieux sentir le muscle.",
   "dessin": "fiches/plat/ecarte-poulie.svg"
+ },
+ "pompes-declinees": {
+  "titre": "Pompes déclinées (pieds surélevés)",
+  "principaux": [
+   "Grand pectoral",
+   "Triceps brachial"
+  ],
+  "secondaires": [
+   "Deltoïde antérieur",
+   "Dentelé antérieur",
+   "Abdominaux (gainage)"
+  ],
+  "depart": "Pose la pointe des pieds sur le banc (environ 40 cm de haut) et les mains au sol, un peu plus larges que les épaules, doigts vers l'avant. Bras tendus, corps gainé en ligne droite des talons à la tête : fessiers et abdos serrés. Serre les omoplates et abaisse-les vers les fesses avant la première répétition.",
+  "mouvement": [
+   "Descends en 2 secondes, coudes à environ 45° du corps, jusqu'à ce que la poitrine (pas le nez) frôle le sol. Les omoplates restent serrées.",
+   "Marque une courte pause en bas sans te poser.",
+   "Repousse le sol jusqu'à bras tendus en pensant « rapprocher les mains l'une de l'autre » pour sentir le milieu des pectoraux."
+  ],
+  "attention": [
+   "Bassin aligné : avec les pieds en hauteur, les fesses ont tendance à monter ou le bas du dos à se creuser. Garde le corps droit comme une planche.",
+   "Coudes à 45°, pas en croix : moins de contraintes pour l'avant de l'épaule.",
+   "Regarde le sol un peu devant les mains, nuque dans le prolongement du dos.",
+   "Si tu sens surtout l'avant des épaules, baisse la hauteur des pieds ou rapproche un peu les mains des hanches.",
+   "Pour progresser : d'abord monter à 12 reps, puis ajouter du lest (disque sur le haut du dos ou gilet) ou un élastique."
+  ],
+  "respiration": "Inspire en descendant, souffle en poussant.",
+  "apport": "Avec les pieds surélevés, une plus grande part du poids du corps repose sur les mains et l'angle de poussée remonte : la partie haute et le milieu des pectoraux travaillent davantage qu'en pompe classique. Placée en fin de séance B, elle ajoute du volume de pectoraux sans gêner le travail des jambes, et l'exercice se fait sans autre matériel que le banc.",
+  "dessin": "fiches/plat/pompes-declinees.svg"
  }
 }
