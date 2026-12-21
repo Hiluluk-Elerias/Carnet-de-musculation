@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.15.2";
+const APP_VERSION = "1.15.3";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -886,7 +886,7 @@ function viewSeance() {
     <div class="stat" style="flex:0 0 auto"><b>${st.sets}</b><span>séries</span></div><div class="stat" style="flex:0 0 auto"><b>${fmt(st.vol, 0)}</b><span>kg soulevés</span></div></div>`;
   const total = DRAFT.exercices.length;
   groupBlocs(DRAFT.exercices.map((x) => ({ bloc: x.bloc, x }))).forEach((g) => {
-    const ss = g.ss ? { cls: ssColor(g.lettre), txt: `Superset ${g.lettre} · ${g.items.map(({ it }) => it.bloc).join(" → ")}, puis recommence` } : null;
+    const ss = g.ss ? { cls: ssColor(g.lettre), txt: `${g.items.length === 3 ? "Tri-set" : g.items.length > 3 ? "Circuit" : "Superset"} ${g.lettre} · ${g.items.map(({ it }) => it.bloc).join(" → ")}, puis recommence` } : null;
     if (g.ss) h += `<div class="superset">`;
     g.items.forEach(({ i }) => { h += exoCard(DRAFT.exercices[i], i, ss, total); });
     if (g.ss) h += `</div>`;
