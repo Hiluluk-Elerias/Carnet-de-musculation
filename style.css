@@ -193,8 +193,29 @@ table.data td.n { text-align: right; white-space: nowrap; }
 .plate { border-radius: 6px; background: var(--ink); color: var(--surface); font-weight: 600; padding: 10px 8px; font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
 
 /* Supersets, reps en réserve, volume */
-.superset { display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--accent); padding-left: 10px; margin-left: 2px; }
-.ss-head { font-size: 13px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .4px; }
+.superset { display: flex; flex-direction: column; gap: 12px; }
+/* Une couleur par superset (A, B, C…) : barre sur le côté de chaque carte */
+.ssc0 { --ss: #2563eb; } .ssc1 { --ss: #ea580c; } .ssc2 { --ss: #16a34a; } .ssc3 { --ss: #9333ea; } .ssc4 { --ss: #db2777; } .ssc5 { --ss: #0891b2; }
+@media (prefers-color-scheme: dark) {
+  .ssc0 { --ss: #6d95ff; } .ssc1 { --ss: #fb923c; } .ssc2 { --ss: #4ade80; } .ssc3 { --ss: #c084fc; } .ssc4 { --ss: #f472b6; } .ssc5 { --ss: #22d3ee; }
+}
+.ex.ss { border-left: 6px solid var(--ss); }
+.ex-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ss-head { font-size: 13px; font-weight: 600; color: var(--ss, var(--accent)); text-transform: uppercase; letter-spacing: .4px; }
+.ex-pos { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.b.ss { box-shadow: inset 4px 0 0 var(--ss); }
+.warn { margin: 8px 0 0; font-size: 14px; background: color-mix(in srgb, var(--bad) 12%, transparent); border-left: 3px solid var(--bad); padding: 6px 10px; border-radius: 4px; }
+.modal .warn { margin: 0; }
+.deck-end { display: flex; flex-direction: column; gap: 12px; }
+
+/* Séance sur téléphone : une carte plein écran par exercice, on glisse vers le haut ou le bas pour changer */
+@media (max-width: 999px) {
+  html.deck { scroll-snap-type: y mandatory; scroll-padding-top: calc(var(--top-h, 60px) + 6px); scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); }
+  html.deck:has(body.timing) { scroll-padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 150px); }
+  html.deck .deck-head, html.deck .ex { scroll-snap-align: start; scroll-snap-stop: always; }
+  html.deck .deck-end { scroll-snap-align: end; scroll-snap-stop: always; }
+  html.deck .ex { min-height: calc(var(--vh, 100vh) - var(--top-h, 60px) - var(--nav-h) - env(safe-area-inset-bottom) - 18px); justify-content: flex-start; }
+}
 .sets tr.rir-row td { padding: 0 2px 6px; text-align: left; }
 .sets tr.rir-row .muted { margin-right: 6px; }
 .rir { min-width: 34px; padding: 4px 6px; margin-right: 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); font-size: 13px; font-weight: 600; }

@@ -595,13 +595,45 @@ def ex_poutre():
         ('flex_av', 'Fléchisseurs des doigts', 'p'), ('brachiorad', 'Brachio-radial', 's'), ('lats', 'Grand dorsal', 's')])
 
 
+def ex_ecarte_poulie():
+    """Écarté unilatéral, dos à la poulie haute : le bras part en arrière et revient en arc devant le milieu du torse."""
+    hl = {'pec': 'p', 'delt_ant': 's', 'biceps': 's'}
+    pul = (-64.0, 176.0)
+    frames = []
+    for ph in (0, 1):
+        p = standing()
+        p['torso'] = 14
+        p['head'] = 6
+        p['legs']['near'] = dict(th=165, sh=178, ft=90)
+        p['legs']['far'] = dict(th=200, sh=188, ft=96, off=(-1.4, 0))
+        S = build(p)
+        s = S['shoulder']
+        L = SEGLEN['ua'] + SEGLEN['fa'] - 2.2
+        dirv = vdir(244) if ph == 0 else vdir(124)
+        p['arms']['near'] = dict(target=add(s, mul(dirv, L)), bend='low', grip='fist')
+        p['arms']['far'] = dict(ua=170, fa=150, off=(-1.5, 0.6))
+        fr, S = frame_of(p, hl, show_far_arm=False)
+        g = fr.low(['foot_near', 'foot_far'])
+        floor(fr, g, pul[0] - 12, 52)
+        gr = grip_of(S, 'near')
+        cable(fr, gr, pul, Z['far_arm'] - 1)
+        pulley(fr, pul, Z['far_arm'] - 1, 4.5)
+        fr.add(1, f'<path d="M{P((pul[0] - 6, g))} L{P((pul[0] - 6, pul[1] + 12))}" stroke="{EQUIP["line"]}" stroke-width="2.6"/>', [(pul[0] - 6, pul[1] + 12)])
+        if ph == 0:
+            arrow(fr, [add(gr, (2, -9)), add(gr, (20, -16)), add(gr, (36, -16))])
+        frames.append(fr)
+    return dict(frames=frames, planche=1, labels=[
+        ('pec', 'Grand pectoral (partie sternale)', 'p'), ('delt_ant', 'Deltoïde antérieur', 's'), ('biceps', 'Biceps (stabilise le coude)', 's')],
+        captions=['1 · Bras ouvert en arrière', '2 · Bras ramené devant soi'])
+
+
 EXOS = {
     'dev-militaire': ex_dev_militaire, 'pompes-lestees': ex_pompes, 'y-sol': ex_y_sol, 'front-lever-groupe': ex_front_lever,
     'split-squat': ex_split_squat, 'pallof': ex_pallof, 'rdl': ex_rdl, 'dips': ex_dips, 'leg-curl-nordique': ex_nordique,
     'rowing-inverse': ex_rowing_inverse, 'curl-inverse': ex_curl_inverse, 'tractions': ex_tractions, 'face-pull': ex_face_pull,
     'releves-jambes': ex_releves, 'gainage-planche': ex_gainage, 'poutre-repeaters': ex_poutre,
     'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus, 'developpe-couche': ex_developpe_couche,
-    'rotation-externe-couche': ex_rotation_externe_couche,
+    'rotation-externe-couche': ex_rotation_externe_couche, 'ecarte-poulie': ex_ecarte_poulie,
 }
 
 

@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.13.1";
+const APP_VERSION = "1.14.0";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -148,6 +148,11 @@ function suggest(exoId, defaultSets, opts = {}) {
   const h = historyOf(exoId);
   const last = h.length ? h[h.length - 1] : null;
   const mode = opts.decharge === "reprise" ? "reprise" : opts.decharge ? "decharge" : "";
+  // Recalage du programme : charge imposée tant qu'aucune séance n'a eu lieu après la date « jusqua » (ex. baisse de charge pour la technique).
+  const rc = opts.recalage;
+  if (rc && rc.kg !== undefined && (!last || (last.s.date || "") <= (rc.jusqua || "")) && mode !== "decharge") {
+    return { kg: num(rc.kg), reps: rc.reps !== undefined ? num(rc.reps) : e.min, n: defaultSets || (last ? workSets(last.x).length : 3), consigne: rc.note || "Charge allégée le temps de travailler la technique.", last, depart: !last, stagne: false };
+  }
   if (!last) {
     const dp = opts.depart;
     if (dp && (dp.kg !== undefined || dp.reps !== undefined)) return { kg: num(dp.kg), reps: dp.reps !== undefined ? num(dp.reps) : e.min, n: defaultSets || 3, consigne: "Première fois : charge de départ proposée, ajuste si besoin.", last: null, depart: true, stagne: false };
@@ -562,14 +567,14 @@ function joursPause() {
   return d ? Math.round((new Date(todayISO()) - new Date(d)) / 86400000) : null;
 }
 const PAUSE_REPRISE = 10;
-function newDraftExo(exoId, bloc, n, decharge, depart) {
-  const s = suggest(exoId, n, { decharge, depart }), e = exo(exoId);
-  return { exo: exoId, bloc: bloc || "", ...(depart ? { depart } : {}), difficulte: null, note: "", saute: false, series: Array.from({ length: s.n }, () => ({ t: "T", kg: s.kg, [vKey(e)]: s.reps, ok: false })) };
+function newDraftExo(exoId, bloc, n, decharge, depart, recalage) {
+  const s = suggest(exoId, n, { decharge, depart, recalage }), e = exo(exoId);
+  return { exo: exoId, bloc: bloc || "", ...(depart ? { depart } : {}), ...(recalage ? { recalage } : {}), difficulte: null, note: "", saute: false, series: Array.from({ length: s.n }, () => ({ t: "T", kg: s.kg, [vKey(e)]: s.reps, ok: false })) };
 }
 function startSeance(progId, decharge = false) {
   const p = DB.programmes.find((x) => x.id === progId);
   if (!p) return;
-  DRAFT = { id: uid(), num: nextNum(), programme: p.id, nomProgramme: p.nom, date: todayISO(), debut: Date.now(), decharge: decharge === true, reprise: decharge === "reprise", exercices: p.items.map((it) => newDraftExo(it.exo, it.bloc, it.series, decharge, it.depart)) };
+  DRAFT = { id: uid(), num: nextNum(), programme: p.id, nomProgramme: p.nom, date: todayISO(), debut: Date.now(), decharge: decharge === true, reprise: decharge === "reprise", exercices: p.items.map((it) => newDraftExo(it.exo, it.bloc, it.series, decharge, it.depart, it.recalage)) };
   saveDraft(); askNotifications(); wakeLock(true);
   location.hash = "#seance";
 }
@@ -586,6 +591,9 @@ function validateSet(xi, si) {
   if (!DRAFT || !DRAFT.exercices[xi]) return;
   const X = DRAFT.exercices[xi], z = X.series[si], e = exo(X.exo);
   z.ok = true;
+  // Exercice terminé sans difficulté notée : on le signale dès qu'on passe à un autre exercice.
+  const oublis = DRAFT.exercices.filter((q, i) => i !== xi && !q.saute && !q.diffSignalee && q.series.length && q.series.every((t) => t.ok) && !diffOf(q));
+  if (oublis.length) { oublis.forEach((q) => { q.diffSignalee = true; }); setTimeout(() => toast(`Difficulté non notée : ${oublis.map((q) => exo(q.exo).nom).join(", ")}`), 300); }
   const nx = nextAfter(xi);
   DRAFT.nextXi = nx ? nx.i : null;
   // On change d'exercice : l'écran ira sur le suivant après la note des reps en réserve, ou à la fin du repos.
@@ -599,7 +607,11 @@ function validateSet(xi, si) {
 function focusCurrent(smooth = true) {
   if (UI.route !== "seance") return;
   const c = currentSet(); if (!c) return;
-  const sec = document.querySelector(`section[aria-labelledby="x-${c.xi}"]`); if (!sec) return;
+  scrollToExo(c.xi, smooth);
+}
+/** Fait défiler jusqu'à la carte d'un exercice. */
+function scrollToExo(xi, smooth = true) {
+  const sec = document.querySelector(`section[aria-labelledby="x-${xi}"]`); if (!sec) return;
   const top = sec.getBoundingClientRect().top + window.scrollY - ($("#top") ? $("#top").offsetHeight : 0) - 8;
   window.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
 }
@@ -666,10 +678,11 @@ async function finishSeance() {
   if (!seance.exercices.length) { await modal("Aucune série validée", "<p>Coche au moins une série avant de terminer la séance.</p>", [{ label: "OK", value: false }]); return; }
   let body = `<p><b>${seance.exercices.length}</b> exercices · <b>${seance.exercices.reduce((t, x) => t + x.series.length, 0)}</b> séries · ${dur(seance.duree)} · volume ${fmt(seanceVolume(seance), 0)} kg</p>`;
   if (records.length) body += `<p><span class="pr">Records</span> ${records.map(esc).join(" · ")}</p>`;
-  if (missing.length) body += `<p class="muted">Sans difficulté notée : ${missing.map(esc).join(", ")}. La prochaine proposition supposera une difficulté de 3.</p>`;
+  if (missing.length) body += `<p class="warn"><b>Difficulté ressentie non notée</b> pour : ${missing.map(esc).join(", ")}. La prochaine proposition supposera une difficulté de 3.</p>`;
   if (!nonCoch.length) body += `<p class="muted small">Toutes les séries sont cochées.</p>`;
-  const ok = await modal(`Terminer la séance ${seance.num} ?`, body, [{ label: "Continuer", cls: "secondary", value: false }, { label: "Enregistrer", value: true }]);
-  if (!ok) return;
+  const ok = await modal(`Terminer la séance ${seance.num} ?`, body, [...(missing.length ? [{ label: "Noter la difficulté", cls: "secondary", value: "diff" }] : []), { label: "Continuer", cls: "secondary", value: false }, { label: missing.length ? "Enregistrer quand même" : "Enregistrer", value: true }]);
+  if (ok === "diff") { const xi = DRAFT.exercices.findIndex((x) => !x.saute && x.series.some((z) => z.ok) && !diffOf(x)); if (xi >= 0) setTimeout(() => scrollToExo(xi), 60); return; }
+  if (ok !== true) return;
   DB.seances = DB.seances.filter((s) => s.id !== seance.id).concat([seance]);
   if (SEQ.on) endSequence(false);
   DRAFT = null; saveDraft(); saveDB(); markSeance(seance.id); stopTimer(); wakeLock(false);
@@ -777,7 +790,7 @@ function viewApercu(id) {
   if (m === "reprise") h += `<p class="muted small">Après une pause${pause ? ` (${pause} jours depuis ta dernière séance)` : ""} : charges à environ −10 % de ta dernière perf, même nombre de séries, 2 à 3 reps en réserve. La progression normale reprend à la séance suivante.</p>`;
   else if (m === "decharge") h += `<p class="muted small">Séance plus légère pour relancer une progression qui stagne : −10 % et une série de moins.</p>`;
   h += `<div class="card">${progTable(p, dl, false)}</div>`;
-  const notes = p.items.map((it) => { const s = suggest(it.exo, it.series, { decharge: dl, depart: it.depart }); return s.last || s.depart ? `<li><b>${esc(it.bloc ? it.bloc + " · " : "")}${esc(exo(it.exo).nom)}</b>${s.stagne && !m ? ' <span class="pr">Stagnation</span>' : ""} — ${esc(s.consigne)}</li>` : ""; }).join("");
+  const notes = p.items.map((it) => { const s = suggest(it.exo, it.series, { decharge: dl, depart: it.depart, recalage: it.recalage }); return s.last || s.depart ? `<li><b>${esc(it.bloc ? it.bloc + " · " : "")}${esc(exo(it.exo).nom)}</b>${s.stagne && !m ? ' <span class="pr">Stagnation</span>' : ""} — ${esc(s.consigne)}</li>` : ""; }).join("");
   if (notes) h += `<div class="card"><h3>Pourquoi ces charges</h3><ul class="notes">${notes}</ul></div>`;
   const act = m === "reprise" ? "start-rep" : m === "decharge" ? "start-dl" : "start";
   const txt = m === "reprise" ? "Commencer la reprise" : m === "decharge" ? "Commencer la décharge" : "Commencer la séance";
@@ -800,11 +813,11 @@ function progTable(p, dl, compact) {
   let rows = "";
   groupBlocs(p.items).forEach((g) => {
     g.items.forEach(({ it }, k) => {
-      const e = exo(it.exo), s = suggest(it.exo, it.series, { decharge: dl, depart: it.depart });
+      const e = exo(it.exo), s = suggest(it.exo, it.series, { decharge: dl, depart: it.depart, recalage: it.recalage });
       let ens = restLabel(e.repos);
       if (g.ss) ens += k < g.items.length - 1 ? `, puis ${g.items[k + 1].it.bloc}` : `, puis retour ${g.items[0].it.bloc}`;
       const sous = [isInter(e) ? `${num(e.travail) || 7} s / ${num(e.pause) || 3} s` : "", compact ? "" : `Repos ${ens}`].filter(Boolean).join(" · ");
-      rows += `<tr class="${k === 0 ? "grp" : ""}"><td class="b">${esc(it.bloc || "")}</td><td>${hasFiche(it.exo) ? `<button type="button" class="lien-fiche" data-act="fiche" data-exo="${esc(it.exo)}">${esc(e.nom)}</button>` : esc(e.nom)}${sous ? `<div class="muted small">${esc(sous)}</div>` : ""}</td><td class="n nw">${esc(seriesTxt(s.n, s.reps, e))}</td><td class="nw">${esc(chargeTxt(s.kg, e))}</td></tr>`;
+      rows += `<tr class="${k === 0 ? "grp" : ""}"><td class="b${g.ss ? " ss " + ssColor(g.lettre) : ""}">${esc(it.bloc || "")}</td><td>${hasFiche(it.exo) ? `<button type="button" class="lien-fiche" data-act="fiche" data-exo="${esc(it.exo)}">${esc(e.nom)}</button>` : esc(e.nom)}${sous ? `<div class="muted small">${esc(sous)}</div>` : ""}</td><td class="n nw">${esc(seriesTxt(s.n, s.reps, e))}</td><td class="nw">${esc(chargeTxt(s.kg, e))}</td></tr>`;
     });
   });
   return `<div class="tbl-wrap"><table class="data prog${compact ? " compact" : ""}"><thead><tr><th>Bloc</th><th>Exercice</th><th class="n">Séries × reps</th><th>Charge</th></tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -819,6 +832,8 @@ function groupBlocs(items) {
   out.forEach((g) => { g.ss = !!g.lettre && g.items.length > 1; });
   return out;
 }
+/** Couleur du superset (classe CSS ssc0…ssc5) : une couleur par lettre A, B, C… */
+const ssColor = (lettre) => "ssc" + (((lettre || "A").toUpperCase().charCodeAt(0) - 65) % 6 + 6) % 6;
 /** Objectif de l'exercice : séries, reps (ou durée) et charge l'une sous l'autre. */
 function goalHtml(s, e) {
   return `<dl class="goal"><div><dt>Séries</dt><dd>${s.n}</dd></div><div><dt>${isTemps(e) ? "Durée" : isInter(e) ? "Suspensions" : "Reps"}</dt><dd>${isTemps(e) ? s.reps + " s" : s.reps}</dd></div><div><dt>${isCorps(e) ? "Lest" : "Charge"}</dt><dd>${esc(kgLabel(s.kg, e))}</dd></div></dl>`;
@@ -828,23 +843,27 @@ function viewSeance() {
   if (!DRAFT) { location.hash = "#accueil"; return ""; }
   header(`Séance ${DRAFT.num}`, esc(DRAFT.nomProgramme) + (DRAFT.decharge ? " · décharge" : DRAFT.reprise ? " · reprise" : ""), `<span class="chrono" id="chrono">${dur((Date.now() - DRAFT.debut) / 1000)}</span>`);
   const st = draftStats();
-  let h = `<div class="row wrap"><label class="field grow" for="d-date"><span>Date</span><input type="date" id="d-date" data-bind="date" value="${esc(DRAFT.date)}"></label>
+  let h = `<div class="row wrap deck-head"><label class="field grow" for="d-date"><span>Date</span><input type="date" id="d-date" data-bind="date" value="${esc(DRAFT.date)}"></label>
     <div class="stat" style="flex:0 0 auto"><b>${st.sets}</b><span>séries</span></div><div class="stat" style="flex:0 0 auto"><b>${fmt(st.vol, 0)}</b><span>kg soulevés</span></div></div>`;
+  const total = DRAFT.exercices.length;
   groupBlocs(DRAFT.exercices.map((x) => ({ bloc: x.bloc, x }))).forEach((g) => {
-    if (g.ss) h += `<div class="superset"><div class="ss-head">Superset ${esc(g.lettre)} · enchaîne ${g.items.map(({ it }) => esc(it.bloc)).join(" → ")}, puis recommence</div>`;
-    g.items.forEach(({ i }) => { h += exoCard(DRAFT.exercices[i], i); });
+    const ss = g.ss ? { cls: ssColor(g.lettre), txt: `Superset ${g.lettre} · ${g.items.map(({ it }) => it.bloc).join(" → ")}, puis recommence` } : null;
+    if (g.ss) h += `<div class="superset">`;
+    g.items.forEach(({ i }) => { h += exoCard(DRAFT.exercices[i], i, ss, total); });
     if (g.ss) h += `</div>`;
   });
-  h += `<button type="button" class="btn secondary" data-act="x-add">Ajouter un exercice</button>
-    <div class="row"><button type="button" class="btn danger" data-act="abandon">Abandonner</button><button type="button" class="btn grow" data-act="finish">Terminer la séance</button></div>`;
+  h += `<div class="deck-end"><button type="button" class="btn secondary" data-act="x-add">Ajouter un exercice</button>
+    <div class="row"><button type="button" class="btn danger" data-act="abandon">Abandonner</button><button type="button" class="btn grow" data-act="finish">Terminer la séance</button></div></div>`;
   return h;
 }
-function exoCard(x, xi) {
-  const e = exo(x.exo), k = vKey(e), s = suggest(x.exo, x.series.filter((z) => z.t !== "E").length, { decharge: draftMode(), depart: x.depart }), prev = prevSetsOf(x.exo);
+function exoCard(x, xi, ss = null, total = 0) {
+  const e = exo(x.exo), k = vKey(e), s = suggest(x.exo, x.series.filter((z) => z.t !== "E").length, { decharge: draftMode(), depart: x.depart, recalage: x.recalage }), prev = prevSetsOf(x.exo);
   const dAuto = !x.difficulte ? diffOf(x) : null;
   const complete = x.series.length && x.series.every((z) => z.ok) && diffOf(x);
   const chrono = isTemps(e) || isInter(e);
-  let h = `<section class="ex${x.saute ? " skipped" : ""}${complete ? " complete" : ""}" aria-labelledby="x-${xi}">
+  const sansDiff = !x.saute && x.series.length && x.series.every((z) => z.ok) && !diffOf(x);
+  let h = `<section class="ex${ss ? " ss " + ss.cls : ""}${x.saute ? " skipped" : ""}${complete ? " complete" : ""}" aria-labelledby="x-${xi}">
+    ${ss || total ? `<div class="ex-top">${ss ? `<span class="ss-head">${esc(ss.txt)}</span>` : "<span></span>"}${total ? `<span class="ex-pos">${xi + 1} / ${total}</span>` : ""}</div>` : ""}
     <div class="ex-head"><div class="grow"><div class="row" style="gap:8px">${x.bloc ? `<span class="bloc">${esc(x.bloc)}</span>` : ""}<h3 id="x-${xi}">${hasFiche(x.exo) ? `<button type="button" class="lien-fiche" data-act="fiche" data-exo="${esc(x.exo)}">${esc(e.nom)}</button>` : esc(e.nom)}</h3></div>
     <div class="ex-meta">${fourchette(e)} · repos ${restLabel(e.repos)}${isInter(e) ? ` · ${num(e.travail) || 7} s / ${num(e.pause) || 3} s` : ""}${e.unite ? " · " + esc(e.unite) : ""}</div></div>
     ${hasFiche(x.exo) ? `<button type="button" class="mini" data-act="fiche" data-exo="${esc(x.exo)}">Fiche</button>` : ""}<button type="button" class="mini" data-act="x-menu" data-x="${xi}" aria-label="Options de l'exercice">•••</button></div>`;
@@ -866,7 +885,8 @@ function exoCard(x, xi) {
   });
   h += `</tbody></table>
     <div class="row"><button type="button" class="btn ghost" data-act="s-add" data-x="${xi}">+ Série</button><button type="button" class="btn ghost" data-act="s-del" data-x="${xi}" ${x.series.length ? "" : "disabled"}>− Série</button></div>
-    <div><div class="ex-meta" style="margin-bottom:6px">Difficulté ressentie${dAuto ? ` · déduite des reps en réserve : <b>${dAuto}</b>` : !chrono ? " (ou note les reps en réserve sur chaque série)" : ""}</div><div class="diff">${DIFF.map((d) => `<button type="button" style="--d:${d.c}" data-act="x-diff" data-x="${xi}" data-v="${d.v}" aria-pressed="${x.difficulte === d.v}" class="${dAuto === d.v ? "auto" : ""}"><b>${d.v}</b><small>${d.t}</small></button>`).join("")}</div></div>
+    <div><div class="ex-meta" style="margin-bottom:6px">Difficulté ressentie${dAuto ? ` · déduite des reps en réserve : <b>${dAuto}</b>` : !chrono ? " (ou note les reps en réserve sur chaque série)" : ""}</div><div class="diff">${DIFF.map((d) => `<button type="button" style="--d:${d.c}" data-act="x-diff" data-x="${xi}" data-v="${d.v}" aria-pressed="${x.difficulte === d.v}" class="${dAuto === d.v ? "auto" : ""}"><b>${d.v}</b><small>${d.t}</small></button>`).join("")}</div>
+    ${sansDiff ? `<p class="warn" role="alert">Difficulté ressentie non notée : touche une note de 1 à 5${chrono ? "" : " ou les reps en réserve"}. Sans elle, la prochaine proposition supposera une difficulté de 3.</p>` : ""}</div>
     <input class="note" id="note-${xi}" data-bind="note" data-x="${xi}" placeholder="Remarque (montage, sensation…)" value="${esc(x.note)}" aria-label="Remarque">
   </section>`;
   return h;
@@ -1134,7 +1154,19 @@ function render() {
   };
   const html = (views[UI.route] || viewAccueil)();
   $("#main").innerHTML = html;
+  deckMode(UI.route === "seance");
 }
+/** Séance en cartes plein écran : une carte par exercice, on glisse vers le haut ou le bas pour passer à la suivante. */
+let deckW = 0;
+function deckMode(on) {
+  const r = document.documentElement;
+  r.classList.toggle("deck", on);
+  if (!on) return;
+  // Hauteur figée (sauf rotation) : le clavier qui s'ouvre ne doit pas redimensionner les cartes.
+  if (window.innerWidth !== deckW) { deckW = window.innerWidth; r.style.setProperty("--vh", window.innerHeight + "px"); }
+  const top = $("#top"); if (top) r.style.setProperty("--top-h", top.offsetHeight + "px");
+}
+window.addEventListener("resize", () => { if (UI.route === "seance") deckMode(true); });
 window.addEventListener("hashchange", () => { $("#modal-root").innerHTML = ""; render(); window.scrollTo(0, 0); if (UI.route === "seance") setTimeout(() => focusCurrent(false), 50); });
 
 // ============================================================ Actions
