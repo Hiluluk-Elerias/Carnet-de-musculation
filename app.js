@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.14.1";
+const APP_VERSION = "1.15.0";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -139,6 +139,45 @@ function stagnation(exoId) {
   // Pas de progrès alors que c'était dur : sans difficulté (moyenne < 3), c'est plutôt une charge trop légère.
   const dMoy = h.slice(-3).reduce((t, o) => t + (diffOf(o.x) || 3), 0) / 3;
   return recent <= before * 1.005 && dMoy >= 3;
+}
+// ============================================================ Objectifs
+/** Meilleure série (au score) d'une liste de séries de travail. */
+function meilleureSerie(series, e, pc) { return workSets({ series }).reduce((m, z) => (!m || setScore(z, e, pc) > setScore(m, e, pc) ? z : m), null); }
+/** État d'un objectif : % atteint entre le point de départ et la cible, comparé à la droite de progression attendue à la date du jour. */
+function objectifEtat(e) {
+  const o = e && e.objectif;
+  if (!o || !o.date || o.reps === undefined) return null;
+  const k = vKey(e), pc = poidsActuel();
+  const sc = (kg, v) => setScore({ kg: num(kg), reps: num(v), sec: num(v) }, e, pc);
+  const h = historyOf(e.id), last = h.length ? h[h.length - 1] : null;
+  const best = last ? meilleureSerie(last.x.series, e, pc) : null;
+  const deb = o.debut || (best ? { kg: best.kg, reps: num(best[k]), date: todayISO() } : null);
+  const cible = sc(o.kg, o.reps), depart = deb ? sc(deb.kg, deb.reps) : 0, actuel = best ? sc(best.kg, best[k]) : depart;
+  let pct = cible > depart ? ((actuel - depart) / (cible - depart)) * 100 : actuel >= cible ? 100 : 0;
+  pct = Math.max(0, Math.round(pct));
+  const t0 = new Date((deb && deb.date) || todayISO()).getTime(), t1 = new Date(o.date).getTime(), now = new Date(todayISO()).getTime();
+  const attendu = t1 > t0 ? Math.round(Math.min(1, Math.max(0, (now - t0) / (t1 - t0))) * 100) : 100;
+  const statut = pct >= 100 ? { t: "Objectif atteint", c: "ok" } : pct >= attendu + 10 ? { t: "En avance sur la courbe", c: "ok" } : pct >= attendu - 10 ? { t: "Dans la courbe", c: "ok" } : { t: "En retard sur la courbe", c: "retard" };
+  // Charge attendue aujourd'hui pour le nombre de reps de l'objectif (exercices à 1RM estimé seulement).
+  // Performance attendue aujourd'hui : en reps si la charge de l'objectif est celle du départ, sinon en charge aux reps de l'objectif.
+  let auj = null;
+  if (hasE1rm(e) && deb && pct < 100 && attendu < 100) {
+    if (num(deb.kg) === num(o.kg)) auj = { kg: num(o.kg), reps: Math.round(num(deb.reps) + (num(o.reps) - num(deb.reps)) * attendu / 100) };
+    else {
+      const visee = depart + (cible - depart) * attendu / 100, L = visee / (1 + num(o.reps) / 30) - (isCorps(e) ? pc : 0);
+      auj = { kg: Math.round(L * 2) / 2, reps: num(o.reps) };
+    }
+  }
+  return { o, deb, pct, attendu, statut, auj, actuel: best };
+}
+function objectifHtml(e, compact = false) {
+  const st = objectifEtat(e); if (!st) return "";
+  const { o } = st, cibleTxt = `${kgLabel(o.kg, e)} × ${vLabel(num(o.reps), e)}`;
+  return `<div class="obj ${st.statut.c}">
+    <div class="obj-row"><span>Objectif <b>${esc(cibleTxt)}</b> d'ici le ${esc(dateShort(o.date))}${o.date.slice(0, 4) !== todayISO().slice(0, 4) ? "/" + o.date.slice(2, 4) : ""}</span><b class="obj-pct">${Math.min(st.pct, 999)} %</b></div>
+    <div class="obj-bar" role="img" aria-label="${st.pct} % atteint, ${st.attendu} % attendu à ce jour"><i style="width:${Math.min(100, st.pct)}%"></i><s style="left:${st.attendu}%"></s></div>
+    <div class="small"><b class="obj-st">${esc(st.statut.t)}</b>${st.auj ? ` · attendu aujourd'hui ≈ ${esc(kgLabel(st.auj.kg, e))} × ${st.auj.reps}` : ""}${!compact && st.deb ? ` · départ ${esc(kgLabel(st.deb.kg, e))} × ${num(st.deb.reps)} le ${esc(dateShort(st.deb.date))}` : ""}</div>
+  </div>`;
 }
 const pas = (e) => (e.incr >= 4 ? 2 : e.incr > 0 ? Math.min(1, e.incr) : 1);
 
@@ -868,7 +907,7 @@ function exoCard(x, xi, ss = null, total = 0) {
     <div class="ex-meta">${fourchette(e)} · repos ${restLabel(e.repos)}${isInter(e) ? ` · ${num(e.travail) || 7} s / ${num(e.pause) || 3} s` : ""}${e.unite ? " · " + esc(e.unite) : ""}</div></div>
     ${hasFiche(x.exo) ? `<button type="button" class="mini" data-act="fiche" data-exo="${esc(x.exo)}">Fiche</button>` : ""}<button type="button" class="mini" data-act="x-menu" data-x="${xi}" aria-label="Options de l'exercice">•••</button></div>`;
   if (x.saute) return h + `<button type="button" class="btn secondary" data-act="x-skip" data-x="${xi}">Reprendre cet exercice</button></section>`;
-  h += `<div class="hint-row"><div class="goal-row">${goalHtml(s, e)}</div><p class="muted small">${s.stagne && !DRAFT.decharge && !DRAFT.reprise ? '<span class="pr">Stagnation</span> ' : ""}${esc(s.consigne)}</p></div>
+  h += `<div class="hint-row"><div class="goal-row">${goalHtml(s, e)}</div><p class="muted small">${s.stagne && !DRAFT.decharge && !DRAFT.reprise ? '<span class="pr">Stagnation</span> ' : ""}${esc(s.consigne)}</p></div>${objectifHtml(e, true)}
     <table class="sets"><thead><tr><th scope="col">Série</th><th scope="col">Précédent</th><th scope="col">${isCorps(e) ? "± kg" : "kg"}</th><th scope="col">${isTemps(e) ? "Sec." : isInter(e) ? "Susp." : "Reps"}</th><th scope="col"><span class="sr">Fait</span>${chrono ? "▶" : "✓"}</th></tr></thead><tbody>`;
   let wn = 0;
   x.series.forEach((z, si) => {
@@ -1036,6 +1075,15 @@ function viewExercice(id) {
     ? `<div class="card"><h3>1RM estimé par séance</h3>${lineChart(hist.map(({ s, x }) => ({ y: Math.max(...workSets(x).map((z) => e1rm(z.kg, z.reps, e, s.pc))), label: dateShort(s.date) })), "kg")}</div>`
     : `<div class="card"><h3>${isTemps(e) ? "Durée max par séance" : "Lest max par séance"}</h3>${lineChart(hist.map(({ s, x }) => ({ y: Math.max(...workSets(x).map((z) => (isTemps(e) ? num(z.sec) : num(z.kg)))), label: dateShort(s.date) })), isTemps(e) ? "s" : "kg")}</div>`;
   h += `<div class="card"><h3>Historique</h3><div class="tbl-wrap"><table class="data"><thead><tr><th>Date</th><th>Séries</th><th>Diff.</th></tr></thead><tbody>${hist.slice().reverse().map(({ s, x }) => { const d = DIFF.find((z) => z.v === diffOf(x)); return `<tr><td><a href="#historique/${esc(s.id)}">${dateShort(s.date)}</a>${s.decharge ? '<div class="muted small">décharge</div>' : s.reprise ? '<div class="muted small">reprise</div>' : ""}</td><td>${workSets(x).map((z) => `${esc(kgLabel(z.kg, e).replace(" kg", ""))}×${vOf(z, e)}${isTemps(e) ? "s" : ""}`).join(", ")}${x.note ? `<div class="muted small">${esc(x.note)}</div>` : ""}</td><td class="n">${d ? `<span class="pill" style="background:${d.c}">${d.v}</span>` : "—"}</td></tr>`; }).join("") || '<tr><td colspan="3" class="muted">Pas encore fait.</td></tr>'}</tbody></table></div></div>`;
+  const ob = e.objectif || {};
+  h += `<div class="card"><h3>Objectif</h3>${objectifHtml(e) || '<p class="muted small">Pas d\'objectif : fixe une charge, des reps et une date à atteindre.</p>'}
+    <div class="fgrid">
+      <label class="field" for="o-kg"><span>${isCorps(e) ? "Lest (kg)" : "Charge (kg)"}</span><input id="o-kg" inputmode="decimal" value="${ob.kg !== undefined ? esc(fmt(ob.kg)) : ""}"></label>
+      <label class="field" for="o-reps"><span>${isTemps(e) ? "Secondes" : isInter(e) ? "Suspensions" : "Reps"}</span><input id="o-reps" inputmode="numeric" value="${ob.reps !== undefined ? esc(ob.reps) : ""}"></label>
+      <label class="field wide" for="o-date"><span>Date</span><input type="date" id="o-date" value="${esc(ob.date || "")}"></label>
+    </div>
+    <p class="muted small">Le pourcentage compare ta dernière séance au départ et à la cible (1RM estimé). Le trait sur la barre montre où tu devrais être aujourd'hui pour arriver à l'heure. Vide les champs pour supprimer l'objectif.</p>
+    <button type="button" class="btn" data-act="save-obj" data-id="${esc(e.id)}">Enregistrer l'objectif</button></div>`;
   h += `<div class="card"><h3>Réglages de l'exercice</h3>
     <div class="fgrid">
       <label class="field wide" for="e-nom"><span>Nom</span><input id="e-nom" value="${esc(e.nom)}"></label>
@@ -1252,6 +1300,21 @@ document.addEventListener("click", async (ev) => {
       e.incr = Math.max(0, num($("#e-incr").value)); e.repos = Math.max(0, Math.round(num($("#e-repos").value))); e.unite = $("#e-unite").value.trim(); if ($("#e-paire")) e.paire = $("#e-paire").checked;
       if ($("#e-trav")) { e.travail = Math.max(1, Math.round(num($("#e-trav").value))); e.pause = Math.max(1, Math.round(num($("#e-pause").value))); }
       saveDB(); markProg(); toast("Exercice enregistré."); return render();
+    }
+    case "save-obj": {
+      const e = DB.exercices.find((q) => q.id === b.dataset.id); if (!e) return;
+      const kg = $("#o-kg").value.trim(), v = $("#o-reps").value.trim(), d = $("#o-date").value;
+      if (!v && !d && !kg) { delete e.objectif; saveDB(); markProg(); toast("Objectif supprimé."); return render(); }
+      if (!v || !d) { toast("Indique au moins les reps et la date."); return; }
+      const nv = { kg: num(kg), reps: Math.round(num(v)), date: d };
+      const old = e.objectif;
+      if (old && old.debut) nv.debut = old.debut;
+      if (!nv.debut) {
+        // Point de départ : la meilleure série de la dernière séance (ou rien si l'exercice n'a jamais été fait).
+        const h = historyOf(e.id), last = h.length ? h[h.length - 1] : null, z = last && meilleureSerie(last.x.series, e, last.s.pc);
+        if (z) nv.debut = { kg: num(z.kg), reps: num(z[vKey(e)]), date: todayISO() };
+      }
+      e.objectif = nv; saveDB(); markProg(); toast("Objectif enregistré."); return render();
     }
     case "img-show": return showExoImage(exo(b.dataset.exo));
     case "fiche": return ouvrirFiche(b.dataset.exo);
