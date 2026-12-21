@@ -2,7 +2,7 @@
 import os
 import sys
 from moteur import *
-from vues import ex_rotation_externe, ex_extensions_doigts, ex_extension_poignet, ex_rotation_externe_couche
+from vues import ex_rotation_externe, ex_extensions_doigts, ex_extension_poignet, ex_rotation_externe_couche, ex_pronation_supination
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'fiches', 'svg')
 
@@ -595,13 +595,122 @@ def ex_poutre():
         ('flex_av', 'Fléchisseurs des doigts', 'p'), ('brachiorad', 'Brachio-radial', 's'), ('lats', 'Grand dorsal', 's')])
 
 
+def ex_ecarte_poulie():
+    """Écarté unilatéral, dos à la poulie haute : le bras part en arrière et revient en arc devant le milieu du torse."""
+    hl = {'pec': 'p', 'delt_ant': 's', 'biceps': 's'}
+    pul = (-64.0, 176.0)
+    frames = []
+    for ph in (0, 1):
+        p = standing()
+        p['torso'] = 14
+        p['head'] = 6
+        p['legs']['near'] = dict(th=165, sh=178, ft=90)
+        p['legs']['far'] = dict(th=200, sh=188, ft=96, off=(-1.4, 0))
+        S = build(p)
+        s = S['shoulder']
+        L = SEGLEN['ua'] + SEGLEN['fa'] - 2.2
+        dirv = vdir(244) if ph == 0 else vdir(124)
+        p['arms']['near'] = dict(target=add(s, mul(dirv, L)), bend='low', grip='fist')
+        p['arms']['far'] = dict(ua=170, fa=150, off=(-1.5, 0.6))
+        fr, S = frame_of(p, hl, show_far_arm=False)
+        g = fr.low(['foot_near', 'foot_far'])
+        floor(fr, g, pul[0] - 12, 52)
+        gr = grip_of(S, 'near')
+        cable(fr, gr, pul, Z['far_arm'] - 1)
+        pulley(fr, pul, Z['far_arm'] - 1, 4.5)
+        fr.add(1, f'<path d="M{P((pul[0] - 6, g))} L{P((pul[0] - 6, pul[1] + 12))}" stroke="{EQUIP["line"]}" stroke-width="2.6"/>', [(pul[0] - 6, pul[1] + 12)])
+        if ph == 0:
+            arrow(fr, [add(gr, (2, -9)), add(gr, (20, -16)), add(gr, (36, -16))])
+        frames.append(fr)
+    return dict(frames=frames, planche=1, labels=[
+        ('pec', 'Grand pectoral (partie sternale)', 'p'), ('delt_ant', 'Deltoïde antérieur', 's'), ('biceps', 'Biceps (stabilise le coude)', 's')],
+        captions=['1 · Bras ouvert en arrière', '2 · Bras ramené devant soi'])
+
+
+def ex_pompes_declinees():
+    """Pompes pieds surélevés sur le banc : corps gainé, tête plus basse que les pieds."""
+    hl = {'pec': 'p', 'triceps': 'p', 'delt_ant': 's', 'serratus': 's', 'abs': 's'}
+    BH = 40.0  # hauteur du banc (cm)
+    frames = []
+    for ph, (hgt, sua) in enumerate(((55.5, 1.0), (21.0, 0.82))):
+        best = None
+        for a10 in range(600, 1300):
+            a = a10 / 10
+            p = standing()
+            p['torso'] = a
+            for side in ('near', 'far'):
+                p['legs'][side] = dict(th=a + 180, sh=a + 180, ft=a + 80, off=(0, 0) if side == 'near' else (-1.2, 0.3))
+            S = build(p)
+            d = (S['shoulder'][1] - foot_low(S, 'near')) - (hgt - BH)
+            if best is None or abs(d) < best[0]:
+                best = (abs(d), a)
+        a = best[1]
+        p = standing()
+        p['torso'] = a
+        p['head'] = -6
+        for side in ('near', 'far'):
+            p['legs'][side] = dict(th=a + 180, sh=a + 180, ft=a + 80, off=(0, 0) if side == 'near' else (-1.2, 0.3))
+        S = build(p)
+        g = foot_low(S, 'near') - BH
+        sx = S['shoulder'][0]
+        for side, dx in (('near', 1.5), ('far', 0.0)):
+            p['arms'][side] = dict(target=(sx + dx, g + 2.4), sua=sua, bend='back', hd=90, grip='flat')
+        fr, S = frame_of(p, hl)
+        fx = S['foot_near']['at'][0]
+        floor(fr, g, fx - 30, sx + 30)
+        bench(fr, fx - 24, fx + 12, g + BH, g)
+        t = S['torso']
+        c = t.pt(0.72, 14)
+        if ph == 0:
+            arrow(fr, [add(c, (10, 4)), add(c, (10, -16))])
+        else:
+            arrow(fr, [add(c, (14, -6)), add(c, (14, 14))])
+        frames.append(fr)
+    return dict(frames=frames, planche=1, labels=[
+        ('pec', 'Grand pectoral', 'p'), ('triceps', 'Triceps brachial', 'p'), ('delt_ant', 'Deltoïde antérieur', 's'),
+        ('serratus', 'Dentelé antérieur', 's'), ('abs', "Grand droit de l'abdomen", 's')], wide=True,
+        captions=['1 · Bras tendus, pieds sur le banc', '2 · Poitrine près du sol'])
+
+
+def ex_ecarte_poulie_basse():
+    """Écarté unilatéral de bas en haut, dos à la poulie basse : la main monte de la hanche jusqu'à hauteur du menton."""
+    hl = {'pec': 'p', 'delt_ant': 'p', 'biceps': 's'}
+    pul = (-58.0, 14.0)
+    frames = []
+    for ph in (0, 1):
+        p = standing()
+        p['torso'] = 6
+        p['head'] = 4
+        p['legs']['near'] = dict(th=165, sh=178, ft=90)
+        p['legs']['far'] = dict(th=200, sh=188, ft=96, off=(-1.4, 0))
+        S = build(p)
+        s = S['shoulder']
+        L = SEGLEN['ua'] + SEGLEN['fa'] - 2.2
+        dirv = vdir(196) if ph == 0 else vdir(80)
+        p['arms']['near'] = dict(target=add(s, mul(dirv, L)), bend='low', grip='fist')
+        p['arms']['far'] = dict(ua=170, fa=150, off=(-1.5, 0.6))
+        fr, S = frame_of(p, hl, show_far_arm=False)
+        g = fr.low(['foot_near', 'foot_far'])
+        floor(fr, g, pul[0] - 12, 52)
+        gr = grip_of(S, 'near')
+        cable(fr, gr, pul, Z['far_arm'] - 1)
+        pulley(fr, pul, Z['far_arm'] - 1, 4.5)
+        fr.add(1, f'<path d="M{P((pul[0] - 6, g))} L{P((pul[0] - 6, pul[1] + 150))}" stroke="{EQUIP["line"]}" stroke-width="2.6"/>', [(pul[0] - 6, pul[1] + 150)])
+        if ph == 0:
+            arrow(fr, [add(gr, (10, 2)), add(gr, (26, 16)), add(gr, (32, 36))])
+        frames.append(fr)
+    return dict(frames=frames, planche=1, labels=[
+        ('pec', 'Grand pectoral (partie haute)', 'p'), ('delt_ant', 'Deltoïde antérieur', 'p'), ('biceps', 'Biceps (maintient le coude)', 's')],
+        captions=['1 · Main près de la hanche', '2 · Main à hauteur du menton'])
+
+
 EXOS = {
     'dev-militaire': ex_dev_militaire, 'pompes-lestees': ex_pompes, 'y-sol': ex_y_sol, 'front-lever-groupe': ex_front_lever,
     'split-squat': ex_split_squat, 'pallof': ex_pallof, 'rdl': ex_rdl, 'dips': ex_dips, 'leg-curl-nordique': ex_nordique,
     'rowing-inverse': ex_rowing_inverse, 'curl-inverse': ex_curl_inverse, 'tractions': ex_tractions, 'face-pull': ex_face_pull,
     'releves-jambes': ex_releves, 'gainage-planche': ex_gainage, 'poutre-repeaters': ex_poutre,
     'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus, 'developpe-couche': ex_developpe_couche,
-    'rotation-externe-couche': ex_rotation_externe_couche,
+    'rotation-externe-couche': ex_rotation_externe_couche, 'ecarte-poulie': ex_ecarte_poulie, 'pompes-declinees': ex_pompes_declinees, 'ecarte-poulie-basse': ex_ecarte_poulie_basse, 'pronation-supination': ex_pronation_supination,
 }
 
 

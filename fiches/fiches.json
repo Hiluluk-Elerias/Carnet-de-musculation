@@ -535,17 +535,19 @@
   "secondaires": [
    "Deltoïde antérieur"
   ],
-  "depart": "Allongé sur le banc dans le rack, yeux sous la barre, pieds à plat au sol. Barres de sécurité réglées juste sous le niveau de la poitrine. Prise un peu plus large que les épaules. Serre les omoplates et abaisse-les, puis décroche la barre bras tendus au-dessus des épaules.",
+  "depart": "Allongé sur le banc dans le rack, yeux sous la barre, pieds à plat au sol. Barres de sécurité réglées juste sous le niveau de la poitrine. Prise un peu plus large que les épaules (avant-bras verticaux barre sur la poitrine). Serre les omoplates et abaisse-les vers les fesses, sors la poitrine, puis décroche la barre bras tendus au-dessus des épaules.",
   "mouvement": [
-   "Descends la barre en 2 secondes jusqu'à toucher le bas des pectoraux, coudes à 45–70° du corps.",
-   "Pousse jusqu'à bras tendus en gardant les omoplates serrées ; la barre remonte légèrement vers les épaules."
+   "Descends la barre lentement, en 2 à 3 secondes, jusqu'au bas des pectoraux, coudes à 45–60° du corps.",
+   "Marque une pause d'1 seconde barre juste au contact de la poitrine, sans rebond ni relâchement.",
+   "Pousse jusqu'à bras tendus en pensant « rapprocher les bras » l'un de l'autre (comme pour plier la barre vers l'intérieur), pas seulement « pousser la barre vers le haut ». Les omoplates restent serrées ; la barre remonte légèrement vers les épaules."
   ],
   "attention": [
    "Toujours dans le rack avec les barres de sécurité quand tu es seul : si tu bloques, pose la barre dessus.",
-   "Omoplates serrées et basses du début à la fin : elles protègent l'épaule.",
-   "Coudes ni collés ni en croix (45–70°).",
+   "Omoplates serrées et basses du début à la fin : elles protègent l'épaule et mettent le pectoral en tension. Si les épaules remontent ou s'enroulent, ce sont les bras et l'avant de l'épaule qui travaillent.",
+   "Coudes à 45–60° : ni collés au corps (triceps), ni en croix (épaule).",
+   "Si tu sens surtout les bras : prise un peu plus large, charge plus légère, descente plus lente et pause en bas. Pose la barre puis cherche à sentir la poitrine se contracter avant de pousser.",
    "Fesses sur le banc, pieds à plat ; une petite cambrure naturelle est normale.",
-   "Pas de rebond sur la poitrine, poignets droits au-dessus des coudes."
+   "Poignets droits au-dessus des coudes, barre dans le talon de la main."
   ],
   "respiration": "Inspire et gaine-toi avant de descendre, souffle en fin de poussée.",
   "apport": "C'est l'exercice principal pour développer les pectoraux : amplitude complète et charge facile à augmenter de 1 à 2,5 kg, idéal pour progresser régulièrement. Il équilibre aussi l'épaule du grimpeur, très sollicitée en traction, en renforçant les muscles de la poussée.",
@@ -577,5 +579,111 @@
   "respiration": "Souffle en montant, inspire en redescendant.",
   "apport": "C'est un exercice de prévention pure. La coiffe des rotateurs stabilise la tête de l'humérus, alors que les tractions et les dorsaux tirent l'épaule en rotation interne. Renforcer les rotateurs externes protège l'épaule du grimpeur, surtout sur les prises lointaines, les jetés et les épaules bras tendus. Couché avec un haltère, la charge est exacte et sans frottement : la progression se lit d'une séance à l'autre.",
   "dessin": "fiches/plat/rotation-externe-couche.svg"
+ },
+ "ecarte-poulie": {
+  "titre": "Écarté unilatéral à la poulie haute",
+  "principaux": [
+   "Grand pectoral (partie près du sternum)"
+  ],
+  "secondaires": [
+   "Deltoïde antérieur",
+   "Biceps (maintient le coude)"
+  ],
+  "depart": "Mets la poulie en position haute avec une poignée simple. Tourne le dos au rack, la poulie derrière toi et un peu sur le côté du bras qui travaille. Saisis la poignée, puis avance d'un grand pas pour que le câble soit tendu : pieds décalés (un devant, un derrière), buste légèrement penché en avant, poitrine sortie, omoplates serrées et basses. Le bras est ouvert sur le côté, à peu près à hauteur d'épaule, coude légèrement fléchi, comme si tu enlaçais un gros tronc d'arbre. Pose l'autre main à plat au milieu de ta poitrine pour sentir le muscle travailler.",
+  "mouvement": [
+   "Ramène la main vers l'avant et un peu vers le bas, en arc de cercle, comme pour serrer quelqu'un dans tes bras. Le coude garde le même angle du début à la fin.",
+   "Continue jusqu'à ce que la main dépasse légèrement le milieu du corps, devant le bas de la poitrine : c'est là que l'intérieur du pectoral se contracte le plus.",
+   "Serre 1 seconde, main au centre, en pensant « rapprocher le bras de la poitrine ».",
+   "Reviens lentement, en 2 à 3 secondes, jusqu'à sentir le pectoral s'étirer, puis repars. Fais toutes les reps d'un côté, puis change de bras."
+  ],
+  "attention": [
+   "Charge légère : c'est un exercice de sensation, pas de force. Si tu ne tiens pas la seconde de contraction, c'est trop lourd.",
+   "Le coude reste légèrement fléchi et fixe. Si tu le plies et le tends, l'exercice devient un développé et ce sont les bras qui travaillent.",
+   "Épaule basse et en arrière : elle ne doit ni monter vers l'oreille ni s'enrouler vers l'avant.",
+   "N'ouvre pas trop en arrière au départ : arrête-toi quand le bras est à peu près dans l'alignement du corps, pour ménager l'épaule.",
+   "Le buste ne tourne pas : seul le bras bouge."
+  ],
+  "respiration": "Souffle en ramenant le bras, inspire en l'ouvrant.",
+  "apport": "Au développé couché, les triceps et l'extérieur des pectoraux font une grande partie du travail. L'écarté isole le pectoral : en amenant la main au-delà du milieu du corps, il travaille la contraction complète du muscle, là où la partie proche du sternum est la plus sollicitée. Avec une seule poulie, on travaille un bras à la fois, ce qui aide aussi à mieux sentir le muscle.",
+  "dessin": "fiches/plat/ecarte-poulie.svg"
+ },
+ "pompes-declinees": {
+  "titre": "Pompes déclinées (pieds surélevés)",
+  "principaux": [
+   "Grand pectoral",
+   "Triceps brachial"
+  ],
+  "secondaires": [
+   "Deltoïde antérieur",
+   "Dentelé antérieur",
+   "Abdominaux (gainage)"
+  ],
+  "depart": "Pose la pointe des pieds sur le banc (environ 40 cm de haut) et les mains au sol, un peu plus larges que les épaules, doigts vers l'avant. Bras tendus, corps gainé en ligne droite des talons à la tête : fessiers et abdos serrés. Serre les omoplates et abaisse-les vers les fesses avant la première répétition.",
+  "mouvement": [
+   "Descends en 2 secondes, coudes à environ 45° du corps, jusqu'à ce que la poitrine (pas le nez) frôle le sol. Les omoplates restent serrées.",
+   "Marque une courte pause en bas sans te poser.",
+   "Repousse le sol jusqu'à bras tendus en pensant « rapprocher les mains l'une de l'autre » pour sentir le milieu des pectoraux."
+  ],
+  "attention": [
+   "Bassin aligné : avec les pieds en hauteur, les fesses ont tendance à monter ou le bas du dos à se creuser. Garde le corps droit comme une planche.",
+   "Coudes à 45°, pas en croix : moins de contraintes pour l'avant de l'épaule.",
+   "Regarde le sol un peu devant les mains, nuque dans le prolongement du dos.",
+   "Si tu sens surtout l'avant des épaules, baisse la hauteur des pieds ou rapproche un peu les mains des hanches.",
+   "Pour progresser : d'abord monter à 12 reps, puis ajouter du lest (disque sur le haut du dos ou gilet) ou un élastique."
+  ],
+  "respiration": "Inspire en descendant, souffle en poussant.",
+  "apport": "Avec les pieds surélevés, une plus grande part du poids du corps repose sur les mains et l'angle de poussée remonte : la partie haute et le milieu des pectoraux travaillent davantage qu'en pompe classique. Placée en fin de séance B, elle ajoute du volume de pectoraux sans gêner le travail des jambes, et l'exercice se fait sans autre matériel que le banc.",
+  "dessin": "fiches/plat/pompes-declinees.svg"
+ },
+ "ecarte-poulie-basse": {
+  "titre": "Écarté unilatéral à la poulie basse (de bas en haut)",
+  "principaux": [
+   "Grand pectoral (partie haute, sous la clavicule)",
+   "Deltoïde antérieur"
+  ],
+  "secondaires": [
+   "Biceps (maintient le coude)"
+  ],
+  "depart": "Mets la poulie en position basse avec une poignée simple. Tourne le dos au rack, la poulie derrière toi et un peu sur le côté du bras qui travaille. Saisis la poignée, puis avance d'un grand pas pour que le câble soit tendu : pieds décalés, buste droit ou très légèrement penché en avant, poitrine sortie, omoplates serrées et basses. Le bras pend un peu en arrière et sur le côté, main près de la hanche, paume vers l'avant, coude légèrement fléchi. Pose l'autre main sous ta clavicule pour sentir le haut du pectoral.",
+  "mouvement": [
+   "Monte la main vers l'avant et vers le centre, en arc de cercle, comme pour lancer une balle par en dessous. Le coude garde le même angle du début à la fin.",
+   "Arrête-toi quand la main arrive devant toi à hauteur du menton, légèrement au-delà du milieu du corps.",
+   "Serre 1 seconde en pensant « ramener le bras vers la clavicule opposée ».",
+   "Redescends lentement, en 2 à 3 secondes, jusqu'à la hanche. Fais toutes les reps d'un côté, puis change de bras."
+  ],
+  "attention": [
+   "Charge légère (3–4 kg pour commencer) : c'est un exercice de sensation. Si tu ne tiens pas la seconde en haut, c'est trop lourd.",
+   "Ne monte pas plus haut que le menton : au-dessus, c'est surtout l'épaule qui travaille.",
+   "Épaule basse : elle ne doit pas monter vers l'oreille ni s'enrouler vers l'avant.",
+   "Coude légèrement fléchi et fixe : si tu fais un mouvement de curl, ce sont les biceps qui travaillent.",
+   "Le buste ne tourne pas et ne se cambre pas pour aider : seul le bras bouge."
+  ],
+  "respiration": "Souffle en montant la main, inspire en redescendant.",
+  "apport": "C'est le complément de l'écarté à la poulie haute : en montant de la hanche vers le menton, la trajectoire suit les fibres hautes du pectoral, sous la clavicule. Avec les pompes déclinées, il développe le haut et le milieu du torse pour un pectoral plus plein et plus plat, et il ajoute des séries de pectoraux sans fatiguer les jambes.",
+  "dessin": "fiches/plat/ecarte-poulie-basse.svg"
+ },
+ "pronation-supination": {
+  "titre": "Pronation-supination au marteau",
+  "principaux": [
+   "Muscles qui font pivoter l'avant-bras (rond pronateur, supinateur, brachio-radial)"
+  ],
+  "secondaires": [
+   "Extenseurs et fléchisseurs du poignet (stabilisation)"
+  ],
+  "depart": "Assis, l'avant-bras posé sur la cuisse ou sur le banc, le poignet dépasse dans le vide. Tiens un haltère par une seule extrémité, comme un marteau : la charge est au-dessus de ta main, pouce vers le haut. Le coude reste posé et immobile pendant toute la série.",
+  "mouvement": [
+   "Fais pivoter lentement l'avant-bras pour amener la paume vers le bas : le manche bascule sur le côté, en 2 secondes.",
+   "Reviens au centre, pouce vers le haut, sans élan.",
+   "Continue de l'autre côté jusqu'à paume vers le haut, puis reviens au centre. Un aller-retour des deux côtés compte pour une rep."
+  ],
+  "attention": [
+   "Très léger au début : tiens l'haltère près de la charge (manche court) et éloigne la main au fil des semaines pour augmenter la difficulté, avant d'augmenter le poids.",
+   "Mouvement lent et contrôlé : pas d'élan ni de rebond en fin de rotation.",
+   "Seul l'avant-bras pivote : le coude et l'épaule ne bougent pas.",
+   "Arrête si une douleur apparaît dans le poignet (une sensation de travail dans l'avant-bras est normale)."
+  ],
+  "respiration": "Respire normalement, sans bloquer.",
+  "apport": "Sur les plats et les boules, le poignet doit résister à la rotation de l'avant-bras tout en étant chargé. Cet exercice renforce exactement ces muscles, peu travaillés par l'escalade et le reste du programme, pour protéger les poignets. Il complète l'extension du poignet et le curl inversé.",
+  "dessin": "fiches/plat/pronation-supination.svg"
  }
 }
