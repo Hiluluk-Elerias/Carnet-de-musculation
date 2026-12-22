@@ -2,7 +2,7 @@
 import os
 import sys
 from moteur import *
-from vues import ex_rotation_externe, ex_extensions_doigts, ex_extension_poignet, ex_rotation_externe_couche, ex_pronation_supination
+from vues import ex_rotation_externe, ex_extensions_doigts, ex_extension_poignet, ex_rotation_externe_couche, ex_pronation_supination, torso_outline, mshape, arm_front, deltoid, head
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'fiches', 'svg')
 
@@ -704,13 +704,59 @@ def ex_ecarte_poulie_basse():
         captions=['1 · Main près de la hanche', '2 · Main à hauteur du menton'])
 
 
+def ex_ecarte_incline_halteres():
+    """Écarté aux haltères sur banc incliné à 30° : départ de profil, puis bras ouverts vus de dessus (l'ouverture ne se lit pas de profil)."""
+    hl = {'pec': 'p', 'delt_ant': 's', 'biceps': 's'}
+    INC = 30.0
+    p = standing()
+    p['hip'] = (0.0, 50.0)
+    p['torso'] = INC - 90
+    p['legs']['near'] = dict(th=97, sh=176, ft=90)
+    p['legs']['far'] = dict(th=99, sh=178, ft=92, off=(-1.4, 0))
+    for side, off in (('near', (0, 0)), ('far', (-1.4, 0.6))):
+        p['arms'][side] = dict(ua=8, fa=-4, off=off, grip='fist')
+    fr, S = frame_of(p, hl)
+    g = fr.low(['foot_near', 'foot_far'])
+    floor(fr, g, -78, 62)
+    # banc : assise à plat, dossier incliné dans l'axe du dos
+    t = S['torso']
+    n = mul(t.n, -4.0)
+    a, b = t.pt(-0.02, -13.0), t.pt(1.42, -13.0)
+    pad = [a, b, add(b, n), add(a, n)]
+    fr.add(2, f'<path d="{poly(pad)}" fill="#c8a982" stroke="#6b5640" stroke-width="0.7"/>', pad)
+    m = add(t.pt(1.0, -13.0), n)
+    fr.add(1.5, f'<path d="M{P(m)} L{P((m[0], g))}" stroke="#6b5640" stroke-width="1.6"/>', [(m[0], g)])
+    bench(fr, -4, 24, 41.0, g)
+    dumbbell(fr, grip_of(S, 'far'), INC - 90, Z['far_arm'] - 1)
+    dumbbell(fr, grip_of(S, 'near'), INC - 90, Z['near_hand'] - 1)
+
+    # bras ouverts, vus de dessus : perpendiculairement au dossier
+    fr2 = Frame(hl)
+    pad = [(-13, 184), (13, 184), (13, 60), (-13, 60)]
+    fr2.add(2, f'<path d="{poly(pad)}" fill="#c8a982" stroke="#6b5640" stroke-width="0.7"/>', pad)
+    shape(fr2, 30, torso_outline(), PAL['near']['skin'], PAL['near']['skin_line'], 0.8, tag='torso')
+    for sx in (-1, 1):
+        pec = [(1.2, 144.0), (9.0, 145.6), (16.4, 141.0), (17.0, 136.0), (13.0, 129.6), (6.0, 128.6), (1.2, 130.6)]
+        mshape(fr2, 32, [(sx * x, y) for x, y in pec], 'p')
+        c = arm_front(fr2, sx, (sx * 43.0, 134.0), (sx * 62.0, 141.0), 28, dict(biceps='s'))
+        deltoid(fr2, sx, 33, 's', key='delt_ant' if sx > 0 else None)
+        dumbbell(fr2, c, 0, 31.5)
+        arrow(fr2, [(sx * 60, 160), (sx * 46, 168), (sx * 28, 168)])
+    fr2.anchors['pec'] = (9.0, 137.0)
+    fr2.anchors['biceps'] = (-31.0, 137.0)
+    head(fr2, 50)
+    return dict(frames=[fr, fr2], planche=1, wide=True, labels=[
+        ('pec', 'Grand pectoral (partie haute)', 'p'), ('delt_ant', 'Deltoïde antérieur', 's'), ('biceps', 'Biceps (maintient le coude)', 's')],
+        captions=['1 · Haltères au-dessus de la poitrine', '2 · Bras ouverts (vue de dessus)'])
+
+
 EXOS = {
     'dev-militaire': ex_dev_militaire, 'pompes-lestees': ex_pompes, 'y-sol': ex_y_sol, 'front-lever-groupe': ex_front_lever,
     'split-squat': ex_split_squat, 'pallof': ex_pallof, 'rdl': ex_rdl, 'dips': ex_dips, 'leg-curl-nordique': ex_nordique,
     'rowing-inverse': ex_rowing_inverse, 'curl-inverse': ex_curl_inverse, 'tractions': ex_tractions, 'face-pull': ex_face_pull,
     'releves-jambes': ex_releves, 'gainage-planche': ex_gainage, 'poutre-repeaters': ex_poutre,
     'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus, 'developpe-couche': ex_developpe_couche,
-    'rotation-externe-couche': ex_rotation_externe_couche, 'ecarte-poulie': ex_ecarte_poulie, 'pompes-declinees': ex_pompes_declinees, 'ecarte-poulie-basse': ex_ecarte_poulie_basse, 'pronation-supination': ex_pronation_supination,
+    'rotation-externe-couche': ex_rotation_externe_couche, 'ecarte-poulie': ex_ecarte_poulie, 'pompes-declinees': ex_pompes_declinees, 'ecarte-poulie-basse': ex_ecarte_poulie_basse, 'ecarte-incline-halteres': ex_ecarte_incline_halteres, 'pronation-supination': ex_pronation_supination,
 }
 
 
