@@ -662,6 +662,33 @@
   "apport": "C'est le complément de l'écarté à la poulie haute : en montant de la hanche vers le menton, la trajectoire suit les fibres hautes du pectoral, sous la clavicule. Avec les pompes déclinées, il développe le haut et le milieu du torse pour un pectoral plus plein et plus plat, et il ajoute des séries de pectoraux sans fatiguer les jambes.",
   "dessin": "fiches/plat/ecarte-poulie-basse.svg"
  },
+ "ecarte-incline-halteres": {
+  "titre": "Écarté incliné aux haltères",
+  "principaux": [
+   "Grand pectoral (partie haute, sous la clavicule)"
+  ],
+  "secondaires": [
+   "Deltoïde antérieur",
+   "Biceps (maintient le coude)"
+  ],
+  "depart": "Règle le dossier du banc à environ 30° (l'assise un peu relevée si ton banc le permet, pour ne pas glisser). Assieds-toi avec un haltère sur chaque cuisse, puis allonge-toi en les amenant contre la poitrine. Pieds à plat au sol, omoplates serrées et basses, poitrine sortie. Tends les bras au-dessus du haut de la poitrine, paumes face à face, coudes légèrement fléchis.",
+  "mouvement": [
+   "Ouvre les bras sur les côtés en 3 secondes, en arc de cercle, comme pour enlacer un gros tronc d'arbre. Les coudes gardent le même angle du début à la fin.",
+   "Arrête-toi quand les mains arrivent à hauteur du torse, pas plus bas, avec un étirement léger des pectoraux.",
+   "Remonte par le même arc de cercle en pensant « rapprocher les bras », sans élan.",
+   "Serre les pectoraux 1 seconde en haut, sans entrechoquer les haltères, puis repars."
+  ],
+  "attention": [
+   "Charge légère : 2 × 4 kg pour commencer. Si tu dois plier les coudes pour remonter, c'est trop lourd.",
+   "Ne descends pas sous le niveau du torse : c'est là que l'avant de l'épaule est le plus étiré. Si l'épaule gêne, réduis l'amplitude ; si une douleur ou des fourmillements apparaissent, arrête l'exercice.",
+   "Les omoplates restent serrées contre le banc : les épaules ne s'enroulent pas vers l'avant en haut.",
+   "Ne redresse pas le dossier au-delà de 30–45° : plus il est droit, plus c'est l'épaule qui travaille.",
+   "Pour finir, ramène les haltères contre la poitrine puis sur les cuisses, au lieu de les lâcher bras ouverts."
+  ],
+  "respiration": "Inspire en ouvrant les bras, souffle en les refermant.",
+  "apport": "Il remplace l'écarté à la poulie basse en séance B, avec le même but : le haut des pectoraux, pour un torse plus plein et plus plat. Allongé et avec les deux bras en même temps, le corps est stable et la charge est exacte, sans frottement de poulie. La résistance est maximale bras ouverts et presque nulle en haut : c'est la descente lente qui fait le travail.",
+  "dessin": "fiches/plat/ecarte-incline-halteres.svg"
+ },
  "pronation-supination": {
   "titre": "Pronation-supination au marteau",
   "principaux": [
