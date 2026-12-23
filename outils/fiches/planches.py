@@ -29,8 +29,8 @@ def put(p, getter, target):
     return p
 
 
-def frame_of(p, hl, show_far_arm=True, show_far_leg=True):
-    fr = Frame(hl)
+def frame_of(p, hl, show_far_arm=True, show_far_leg=True, hl_loin=None):
+    fr = Frame(hl, hl_loin)
     S = build(p)
     draw_figure(fr, S, show_far_arm, show_far_leg)
     return fr, S
@@ -750,6 +750,38 @@ def ex_ecarte_incline_halteres():
         captions=['1 · Haltères au-dessus de la poitrine', '2 · Bras ouverts (vue de dessus)'])
 
 
+def ex_mollets_debout():
+    """Extension des mollets debout sur une jambe : avant-pied au bord d'une marche, talon dans le vide, main sur un montant."""
+    hl = {'gastro': 'p', 'soleus': 'p'}
+    H = 20.0  # hauteur de la marche (cm)
+    ball = (0.0, H)
+    post = 42.0
+    frames = []
+    for ph, ft in enumerate((68, 128)):
+        p = standing()
+        p['legs']['near'] = dict(th=180, sh=180, ft=ft, toe=90)
+        p['legs']['far'] = dict(th=172, sh=236, ft=150, off=(-1.5, 0))
+        d = vdir(ft)
+        n = ccw(d)
+        p = put(p, lambda S: add(S['foot_near']['at'], mul(d, BALL[0]), mul(n, BALL[1])), ball)
+        p['arms']['near'] = dict(ua=183, fa=178)
+        p['arms']['far'] = dict(target=(post - 5.0, 142.0), bend='low', off=(-1.5, 0.6))
+        fr, S = frame_of(p, hl, hl_loin={})
+        floor(fr, 0.0, -48, 62)
+        step = [(-4.0, H), (34.0, H), (34.0, 0.0), (-4.0, 0.0)]
+        fr.add(3, f'<path d="{poly(step)}" fill="#c8a982" stroke="#6b5640" stroke-width="0.7"/>', step)
+        fr.add(2, f'<path d="M{P((post, 0.0))} L{P((post, 196.0))}" stroke="{EQUIP["line"]}" stroke-width="3.4"/>', [(post, 196.0)])
+        heel = add(S['foot_near']['at'], mul(d, -5.0), mul(n, -5.0))
+        if ph == 0:
+            arrow(fr, [add(heel, (-8, 0)), add(heel, (-8, 22))])
+        else:
+            arrow(fr, [add(heel, (-10, 2)), add(heel, (-10, -20))])
+        frames.append(fr)
+    return dict(frames=frames, planche=1, labels=[
+        ('gastro', 'Gastrocnémiens', 'p'), ('soleus', 'Soléaire', 'p')],
+        captions=['1 · Talon sous la marche', '2 · Talon le plus haut possible'])
+
+
 EXOS = {
     'dev-militaire': ex_dev_militaire, 'pompes-lestees': ex_pompes, 'y-sol': ex_y_sol, 'front-lever-groupe': ex_front_lever,
     'split-squat': ex_split_squat, 'pallof': ex_pallof, 'rdl': ex_rdl, 'dips': ex_dips, 'leg-curl-nordique': ex_nordique,
@@ -757,6 +789,7 @@ EXOS = {
     'releves-jambes': ex_releves, 'gainage-planche': ex_gainage, 'poutre-repeaters': ex_poutre,
     'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus, 'developpe-couche': ex_developpe_couche,
     'rotation-externe-couche': ex_rotation_externe_couche, 'ecarte-poulie': ex_ecarte_poulie, 'pompes-declinees': ex_pompes_declinees, 'ecarte-poulie-basse': ex_ecarte_poulie_basse, 'ecarte-incline-halteres': ex_ecarte_incline_halteres, 'pronation-supination': ex_pronation_supination,
+    'mollets-debout': ex_mollets_debout,
 }
 
 

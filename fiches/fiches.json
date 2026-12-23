@@ -712,5 +712,33 @@
   "respiration": "Respire normalement, sans bloquer.",
   "apport": "Sur les plats et les boules, le poignet doit résister à la rotation de l'avant-bras tout en étant chargé. Cet exercice renforce exactement ces muscles, peu travaillés par l'escalade et le reste du programme, pour protéger les poignets. Il complète l'extension du poignet et le curl inversé.",
   "dessin": "fiches/plat/pronation-supination.svg"
+ },
+ "mollets-debout": {
+  "titre": "Extension des mollets debout sur une jambe",
+  "principaux": [
+   "Gastrocnémiens (mollet)",
+   "Soléaire"
+  ],
+  "secondaires": [
+   "Muscles de la voûte plantaire et de la cheville (stabilisation)"
+  ],
+  "depart": "Pose l'avant-pied au bord d'une marche ou d'une cale stable qui ne glisse pas, talon dans le vide. Garde l'autre pied décollé, une main sur le rack ou le mur pour l'équilibre. Corps droit, jambe d'appui tendue sans bloquer le genou en arrière.",
+  "mouvement": [
+   "Laisse descendre le talon sous le niveau de la marche en 2 à 3 secondes, jusqu'à un étirement net mais confortable.",
+   "Marque 1 seconde d'arrêt en bas, sans rebondir.",
+   "Monte le plus haut possible en poussant dans le gros orteil.",
+   "Tiens 1 seconde en haut, puis redescends. Fais toutes les reps d'une jambe, puis change de jambe."
+  ],
+  "attention": [
+   "La main sert à l'équilibre : ne tire pas dessus pour monter.",
+   "Appuie surtout sur le gros orteil et le deuxième : la cheville ne part pas vers l'extérieur.",
+   "L'amplitude passe avant la charge : si tu montes moins haut, arrête la série.",
+   "À 15 reps propres sur chaque jambe, prends un haltère de 2 kg dans la main libre.",
+   "Note le nombre de reps de la jambe la plus faible.",
+   "Courbatures probables les premières fois. Si une douleur apparaît au tendon d'Achille, arrête l'exercice."
+  ],
+  "respiration": "Souffle en montant, inspire en descendant.",
+  "apport": "En escalade, des mollets endurants aident à garder le talon stable sur les petites prises de pied et en dalle, et à retarder les tremblements de jambe. Sur une jambe, le poids du corps suffit pour commencer et chaque côté travaille autant.",
+  "dessin": "fiches/plat/mollets-debout.svg"
  }
 }
