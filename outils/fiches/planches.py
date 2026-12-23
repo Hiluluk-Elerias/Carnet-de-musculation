@@ -782,6 +782,38 @@ def ex_mollets_debout():
         captions=['1 · Talon sous la marche', '2 · Talon le plus haut possible'])
 
 
+def ex_squat_barre():
+    """Squat à la barre dans le rack : barre sur les trapèzes, barres de sécurité juste sous la position basse."""
+    hl = {'quads': 'p', 'vastus': 'p', 'glute': 'p', 'hams': 's', 'erectors': 's'}
+    post = 50.0
+    frames = []
+    for ph, (hip, lean) in enumerate((((-2.0, 91.0), 5), ((-23.0, 47.0), 43))):
+        p = standing()
+        p['hip'] = hip
+        p['torso'] = lean
+        p['head'] = -lean * 0.45
+        p['legs']['near'] = dict(target=(3.0, 7.0), bend='front', ft=90)
+        p['legs']['far'] = dict(target=(1.5, 7.0), bend='front', ft=90, off=(-1.5, 0))
+        bar = build(p)['torso'].pt(0.99, -11.5)
+        for side, off in (('near', (0, 0)), ('far', (-1.5, 0.6))):
+            p['arms'][side] = dict(target=add(bar, (3.0, -3.0)), bend='low', hd=lean - 40, sua=0.72, sfa=0.86, off=off)
+        fr, S = frame_of(p, hl)
+        g = fr.low(['foot_near', 'foot_far'])
+        floor(fr, g, -58, 66)
+        fr.add(2, f'<path d="M{P((post, g))} L{P((post, 176.0))}" stroke="{EQUIP["line"]}" stroke-width="3.4"/>', [(post, 176.0)])
+        fr.add(2.5, f'<path d="M{P((-40.0, 84.0))} L{P((post, 84.0))}" stroke="#c98a2b" stroke-width="3" stroke-linecap="round"/>', [(-40.0, 84.0)])
+        plate(fr, bar, 14.5, Z['front'])
+        if ph == 0:
+            arrow(fr, [add(hip, (-26, 6)), add(hip, (-26, -24))])
+        else:
+            arrow(fr, [add(hip, (-20, 2)), add(hip, (-20, 32))])
+        frames.append(fr)
+    return dict(frames=frames, planche=1, labels=[
+        ('quads', 'Quadriceps', 'p'), ('glute', 'Grand fessier', 'p'), ('hams', 'Ischio-jambiers', 's'),
+        ('erectors', 'Érecteurs du rachis', 's')],
+        captions=['1 · Debout, barre sur le dos', '2 · Cuisses à l\'horizontale'])
+
+
 EXOS = {
     'dev-militaire': ex_dev_militaire, 'pompes-lestees': ex_pompes, 'y-sol': ex_y_sol, 'front-lever-groupe': ex_front_lever,
     'split-squat': ex_split_squat, 'pallof': ex_pallof, 'rdl': ex_rdl, 'dips': ex_dips, 'leg-curl-nordique': ex_nordique,
@@ -789,7 +821,7 @@ EXOS = {
     'releves-jambes': ex_releves, 'gainage-planche': ex_gainage, 'poutre-repeaters': ex_poutre,
     'rotation-externe': ex_rotation_externe, 'extensions-doigts': ex_extensions_doigts, 'extension-poignet': ex_extension_poignet, 'tirage-bras-tendus': ex_tirage_bras_tendus, 'developpe-couche': ex_developpe_couche,
     'rotation-externe-couche': ex_rotation_externe_couche, 'ecarte-poulie': ex_ecarte_poulie, 'pompes-declinees': ex_pompes_declinees, 'ecarte-poulie-basse': ex_ecarte_poulie_basse, 'ecarte-incline-halteres': ex_ecarte_incline_halteres, 'pronation-supination': ex_pronation_supination,
-    'mollets-debout': ex_mollets_debout,
+    'mollets-debout': ex_mollets_debout, 'squat-barre': ex_squat_barre,
 }
 
 
