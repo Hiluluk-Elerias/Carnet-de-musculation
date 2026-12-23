@@ -1781,7 +1781,7 @@ async function boot() {
   // Premier lancement sans données : on récupère le carnet du dépôt si un jeton est déjà là,
   // sinon on démarre avec le programme d'exemple livré avec l'appli.
   if (!DB.exercices.length && !CFG.token) {
-    try { const r = await fetch("demarrage.json", { cache: "no-store" }); if (r.ok) { const j = await r.json(); DB = { exercices: j.exercices, programmes: j.programmes, seances: j.seances || [] }; saveDB(); } } catch (e) {}
+    try { const r = await fetch("demarrage.json", { cache: "no-store" }); if (r.ok) { const j = await r.json(); DB = { exercices: j.exercices, programmes: j.programmes, seances: j.seances || [], grimpe: j.grimpe || [] }; saveDB(); } } catch (e) {}
   }
   if (!CFG.token) ajouterExemples();
   render();
