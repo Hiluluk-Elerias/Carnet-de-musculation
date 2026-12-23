@@ -7,7 +7,9 @@ Application web personnelle pour suivre ses séances de musculation, dans l'espr
 - minuteur de repos lancé en cochant une série, avec l'exercice suivant du bloc (A1 → A2 → A3) ;
 - proposition automatique de la séance suivante (double progression selon la difficulté ressentie de 1 à 5) ;
 - records (1RM estimé, charge max, volume) et graphique de progression par exercice ;
-- programmes et exercices modifiables, séries d'échauffement ;
+- programmes et exercices modifiables ; séries d'échauffement calculées d'après la charge du jour et les disques disponibles ;
+- récupération estimée par muscle, d'après les séances et les sorties d'escalade notées (« J'ai grimpé ») ;
+- note épinglée par exercice, affichée à chaque séance ;
 - calculateur de disques et tableau de pourcentages du 1RM ;
 - fiches d'exercice en trois onglets : technique (animation 3D, muscles principaux en rouge et secondaires en orangé, consignes), résumé (courbe, records par nombre de reps) et historique ;
 - bilan de la semaine en tête de l'accueil (séances, séries, équilibre poussée/tirage et haut/jambes) et calendrier des séances ;
@@ -20,7 +22,7 @@ Application web personnelle pour suivre ses séances de musculation, dans l'espr
 - fonctionne hors ligne ; existe en version web et en appli Android (APK).
 
 Les données ne sont pas dans ce dépôt public : elles sont enregistrées dans le dépôt privé
-`Carnet-de-musculation-data` (`seances.json` et `programmes.json`) grâce à un jeton GitHub saisi dans l'appli.
+`Carnet-de-musculation-data` (`seances.json`, `programmes.json` et `escalade.json`, ce dernier créé à la première sortie d'escalade) grâce à un jeton GitHub saisi dans l'appli.
 
 ## Mise en ligne
 

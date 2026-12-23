@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.16.0";
+const APP_VERSION = "1.17.0";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -47,8 +47,8 @@ function toast(msg) { const t = document.createElement("div"); t.className = "to
 
 // ============================================================ État
 let CFG = Object.assign({}, DEFAULT_CFG, lsGet(LS_KEYS.cfg, {}));
-let DB = lsGet(LS_KEYS.db, { exercices: [], programmes: [], seances: [] });
-let META = Object.assign({ modIds: [], delIds: [], dirtyProg: false, lastSync: 0, lastError: "" }, lsGet(LS_KEYS.meta, {}));
+let DB = Object.assign({ exercices: [], programmes: [], seances: [], grimpe: [] }, lsGet(LS_KEYS.db, {}));
+let META = Object.assign({ modIds: [], delIds: [], grMod: [], grDel: [], dirtyProg: false, lastSync: 0, lastError: "" }, lsGet(LS_KEYS.meta, {}));
 let DRAFT = lsGet(LS_KEYS.draft, null);
 let POIDS = Object.assign({ list: [], maj: 0, err: "" }, lsGet(LS_KEYS.poids, {}));
 const UI = { route: "accueil", param: null, progEdit: null, syncing: false, syncAgain: false, syncText: "" };
@@ -414,8 +414,28 @@ async function ghTest() {
 let syncTimer = null;
 function scheduleSync(delay = 1200) { clearTimeout(syncTimer); syncTimer = setTimeout(sync, delay); }
 function setSyncText(t, isErr = false) { UI.syncText = t; UI.syncErr = isErr; const el = $("#sync"); if (el) { el.textContent = t; el.classList.toggle("err", isErr); } }
-function pendingCount() { return META.modIds.length + META.delIds.length + (META.dirtyProg ? 1 : 0); }
+function pendingCount() { return META.modIds.length + META.delIds.length + META.grMod.length + META.grDel.length + (META.dirtyProg ? 1 : 0); }
 
+/** Sorties d'escalade : fichier à part (escalade.json), créé à la première sortie notée. Même principe de fusion que les séances. */
+async function syncGrimpe() {
+  const mod = META.grMod.slice(), del = META.grDel.slice();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const rg = await ghGet("escalade.json");
+    if (!rg && !mod.length && !DB.grimpe.length) return;
+    const map = new Map(((rg && rg.json.sorties) || []).map((g) => [g.id, g])), local = new Map(DB.grimpe.map((g) => [g.id, g]));
+    (rg ? mod : [...local.keys()]).forEach((id) => { if (local.has(id)) map.set(id, local.get(id)); });
+    del.forEach((id) => map.delete(id));
+    META.grMod.filter((id) => !mod.includes(id)).forEach((id) => { if (local.has(id)) map.set(id, local.get(id)); });
+    META.grDel.forEach((id) => map.delete(id));
+    const merged = [...map.values()].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    if (mod.length || del.length || !rg) {
+      try { await ghPut("escalade.json", { version: 1, sorties: merged }, rg && rg.sha, "Séances d'escalade"); }
+      catch (e) { if (e.message === "conflit" && attempt < 2) continue; throw e; }
+    }
+    DB.grimpe = merged; META.grMod = META.grMod.filter((id) => !mod.includes(id)); META.grDel = META.grDel.filter((id) => !del.includes(id));
+    return;
+  }
+}
 /** Fusionne le carnet local et celui du dépôt, puis envoie les changements locaux. */
 async function sync() {
   if (!CFG.token) { setSyncText(pendingCount() ? "Non synchronisé (pas de jeton GitHub)" : "Sur ce téléphone seulement", !!pendingCount()); return; }
@@ -445,6 +465,8 @@ async function sync() {
       META.modIds = META.modIds.filter((id) => !mod.includes(id));
       META.delIds = META.delIds.filter((id) => !del.includes(id));
       if (progDirty) META.dirtyProg = false;
+      saveDB();
+      await syncGrimpe();
       META.lastSync = Date.now(); META.lastError = "";
       break;
     }
@@ -635,6 +657,35 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ============================================================ Séance en cours
+/** Barre utilisée par l'exercice, d'après son nom (null pour les haltères, la poulie et le poids du corps). */
+function barreDe(e) {
+  if ((e.mode || "charge") !== "charge" || paire(e) || !/\bbarre\b/i.test(e.nom)) return null;
+  const ez = /\bEZ\b/i.test(e.nom);
+  return CFG.barres.find((b) => /\bEZ\b/i.test(b.nom) === ez) || null;
+}
+/** Disques à mettre de chaque côté pour s'approcher de la charge sans la dépasser. */
+function disquesPour(kg, barre) {
+  let rest = (num(kg) - barre) / 2; const l = [];
+  CFG.disques.map(num).filter((d) => d > 0).sort((a, b) => b - a).forEach((d) => { while (rest >= d - 1e-9) { l.push(d); rest = Math.round((rest - d) * 1000) / 1000; } });
+  return { l, kg: barre + 2 * l.reduce((t, d) => t + d, 0) };
+}
+/** Séries d'échauffement calculées d'après la charge du jour : barre vide, puis environ 60 % et 80 %, avec des charges réellement montables. */
+function echauffement(e, kg) {
+  kg = num(kg);
+  const b = barreDe(e), out = [];
+  const ajoute = (k, reps, txt) => { if (k > 0 && k < kg * 0.93 && (!out.length || k - out[out.length - 1].kg >= (b ? 4 : 1))) out.push({ kg: Math.round(k * 100) / 100, reps, txt }); };
+  if (isCorps(e) || kg <= 0) return out;
+  if (b) {
+    const B = num(b.poids), m = (f) => disquesPour(kg * f, B), t = (d) => `${d.l.map((x) => fmt(x)).join(" + ")} par côté`;
+    ajoute(B, kg > B * 1.3 ? 10 : 6, "barre vide");
+    if (kg >= B * 2) { const c = m(0.6), d = m(0.8); if (c.l.length) ajoute(c.kg, 5, t(c)); if (d.l.length) ajoute(d.kg, 3, t(d)); }
+    else if (kg >= B * 1.35) { const c = m(0.85); if (c.l.length) ajoute(c.kg, 4, t(c)); }
+  } else {
+    const p = pas(e), m = (f) => Math.round((kg * f) / p) * p;
+    ajoute(m(0.5), 8, ""); if (kg >= 12) ajoute(m(0.75), 4, "");
+  }
+  return out;
+}
 const draftMode = () => (DRAFT && DRAFT.reprise ? "reprise" : !!(DRAFT && DRAFT.decharge));
 /** Jours depuis la dernière séance enregistrée (null s'il n'y en a pas). */
 function joursPause() {
@@ -705,8 +756,15 @@ function scrollToExo(xi, smooth = true) {
 function markNextSet() { const c = currentSet(); if (c) { audioCtx(); validateSet(c.xi, c.si); } }
 function askNotifications() { if (NATIVE) { nativeSetup(); return; } try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }
 function prevSetsOf(exoId) { const h = historyOf(exoId); return h.length ? h[h.length - 1].x.series || [] : []; }
+/** Série de la dernière séance à mettre en face : même type (échauffement ou travail) et même rang. */
+function serieAvant(prev, series, si) {
+  const t = series[si].t === "E", rang = series.slice(0, si).filter((z) => (z.t === "E") === t).length;
+  return prev.filter((z) => (z.t === "E") === t)[rang];
+}
 function nextAfter(xi) {
   const xs = DRAFT.exercices;
+  // Échauffement en cours : on reste sur l'exercice, même dans un superset.
+  if (!xs[xi].saute && xs[xi].series.some((z) => z.t === "E" && !z.ok)) return { x: xs[xi], i: xi };
   const group = (b) => (/^[A-Z]\d/.test(b) ? b.charAt(0) : b || "_" + Math.random());
   const left = (x) => x.series.some((s) => !s.ok);
   const g = group(xs[xi].bloc);
@@ -722,6 +780,26 @@ function draftStats() {
   return { sets, vol };
 }
 function tickChrono() { const el = $("#chrono"); if (el && DRAFT) el.textContent = dur((Date.now() - DRAFT.debut) / 1000); }
+
+/** Place les séries d'échauffement calculées avant les séries de travail (une seule à 50 % si rien n'est calculable). */
+function ajouterEchauffement(X) {
+  const e = exo(X.exo), k = vKey(e), f = X.series.find((z) => z.t !== "E") || { kg: 0, [k]: 8 };
+  let l = echauffement(e, Math.max(0, ...X.series.filter((z) => z.t !== "E").map((z) => num(z.kg)))).map((z) => ({ t: "E", kg: z.kg, [k]: z.reps, ok: false }));
+  if (!l.length) l = [{ t: "E", kg: isCorps(e) ? num(f.kg) : Math.round(num(f.kg) * 0.5), [k]: Math.max(isTemps(e) ? 10 : 1, Math.round(num(f[k]) / 2)), ok: false }];
+  X.series = l.concat(X.series.filter((z) => z.t !== "E" || z.ok)); UI.rirOpen = null;
+}
+/** Note épinglée : elle reste affichée à chaque séance, contrairement à la remarque du jour. */
+async function epingler(id) {
+  const e = DB.exercices.find((q) => q.id === id); if (!e) return;
+  let v = e.epingle || "";
+  const m = modal(`Note épinglée : ${e.nom}`, `<p class="muted small">Elle s'affiche à chaque séance, au-dessus des séries. Par exemple : réglage du rack, prise, point de technique.</p><textarea class="note" id="ep-t" rows="4" maxlength="400" aria-label="Note épinglée">${esc(v)}</textarea>`, [{ label: "Annuler", cls: "secondary", value: false }, { label: "Enregistrer", value: true }]);
+  const t = $("#ep-t"); t.addEventListener("input", () => { v = t.value; }); t.focus({ preventScroll: true });
+  if ((await m) !== true) return;
+  v = v.trim(); if (v) e.epingle = v; else delete e.epingle;
+  markProg(); toast(v ? "Note épinglée." : "Note retirée.");
+  const sc = window.scrollY; render(); window.scrollTo(0, sc);
+}
+const epingleHtml = (e) => (e.epingle ? `<button type="button" class="epingle" data-act="epingle" data-exo="${esc(e.id)}" aria-label="Modifier la note épinglée"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 4 4v2h-5v6h-2v-6H6v-2l4-4z"/></svg><span>${esc(e.epingle)}</span></button>` : "");
 
 function finishPreview() {
   const done = DRAFT.exercices.filter((x) => !x.saute).map((x) => {
@@ -884,7 +962,7 @@ function viewAccueil() {
     const st = draftStats();
     h += `<a class="card link" href="#seance" style="border-color:var(--accent)"><div class="row"><div class="grow"><h3>Séance ${DRAFT.num} en cours</h3><div class="muted small">${esc(DRAFT.nomProgramme)} · commencée à ${new Date(DRAFT.debut).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${st.sets} séries faites</div></div><span class="btn">Reprendre</span></div></a>`;
   }
-  h += bilanAccueil();
+  h += bilanAccueil() + carteRecup();
   const pause = joursPause(), rep = !DRAFT && pause !== null && pause >= PAUSE_REPRISE;
   if (rep) h += `<div class="banner"><b>Reprise après ${pause} jours sans séance.</b> Les charges ci-dessous sont allégées d'environ 10 % par rapport à ta dernière perf, avec le même nombre de séries. « Commencer » lance une séance de reprise ; la progression normale repart ensuite.</div>`;
   h += `<h2>Programmes</h2>`;
@@ -894,6 +972,7 @@ function viewAccueil() {
     if (stag.length && !DRAFT) h += `<div class="banner warn"><b>Décharge conseillée</b> pour ${esc(p.nom)} : pas de progrès sur les ${STAGNE_SEANCES} dernières séances où tu as fait : ${stag.map(esc).join(", ")}. Une séance plus légère (−10 %, une série de moins) aide à repartir.<div class="row" style="margin-top:8px"><button type="button" class="btn secondary" data-act="start-dl" data-id="${esc(p.id)}">Séance de décharge</button></div></div>`;
     h += `<div class="card"><a class="row link" href="#apercu/${esc(p.id)}"><div class="grow"><h3>${esc(p.nom)}</h3><div class="muted small">${p.items.length} exercices · ${lastP ? "dernière fois le " + dateLong(lastP.date) : "jamais fait"}</div></div><span class="muted" aria-hidden="true">›</span></a>
       <div class="thumbs">${p.items.map((it) => thumb(exo(it.exo), "sm", false)).join("")}</div>
+      ${pretHtml(p)}
       ${progTable(p, rep ? "reprise" : false, true)}
       <div class="row"><button type="button" class="btn grow" data-act="${rep ? "start-rep" : "start"}" data-id="${esc(p.id)}" ${DRAFT ? "disabled" : ""}>Commencer</button><a class="btn secondary" href="#apercu/${esc(p.id)}">Détail</a><a class="btn secondary" href="#programme/${esc(p.id)}">Modifier</a></div></div>`;
   });
@@ -914,7 +993,7 @@ function viewApercu(id) {
   let h = `<div class="seg" role="group" aria-label="Type de séance">${btn("", "Normale")}${btn("reprise", "Reprise")}${btn("decharge", "Décharge")}</div>`;
   if (m === "reprise") h += `<p class="muted small">Après une pause${pause ? ` (${pause} jours depuis ta dernière séance)` : ""} : charges à environ −10 % de ta dernière perf, même nombre de séries, 2 à 3 reps en réserve. La progression normale reprend à la séance suivante.</p>`;
   else if (m === "decharge") h += `<p class="muted small">Séance plus légère pour relancer une progression qui stagne : −10 % et une série de moins.</p>`;
-  h += `<div class="card">${progTable(p, dl, false)}</div>`;
+  h += pretHtml(p) + `<div class="card">${progTable(p, dl, false)}</div>`;
   const notes = p.items.map((it) => { const s = suggest(it.exo, it.series, { decharge: dl, depart: it.depart, recalage: it.recalage }); return s.last || s.depart ? `<li><b>${esc(it.bloc ? it.bloc + " · " : "")}${esc(exo(it.exo).nom)}</b>${s.stagne && !m ? ' <span class="pr">Stagnation</span>' : ""} — ${esc(s.consigne)}</li>` : ""; }).join("");
   if (notes) h += `<div class="card"><h3>Pourquoi ces charges</h3><ul class="notes">${notes}</ul></div>`;
   const act = m === "reprise" ? "start-rep" : m === "decharge" ? "start-dl" : "start";
@@ -992,12 +1071,14 @@ function exoCard(x, xi, ss = null) {
     <div class="ex-meta">${fourchette(e)} · repos ${restLabel(e.repos)}${isInter(e) ? ` · ${num(e.travail) || 7} s / ${num(e.pause) || 3} s` : ""}${e.unite ? " · " + esc(e.unite) : ""}</div></div>
     <button type="button" class="plus" data-act="x-menu" data-x="${xi}" aria-label="Options de l'exercice">⋮</button></div>`;
   if (x.saute) return h + `<button type="button" class="btn secondary" data-act="x-skip" data-x="${xi}">Reprendre cet exercice</button></section>`;
-  h += `<p class="cible"><b>${esc(seriesTxt(s.n, s.reps, e))} · ${esc(chargeTxt(s.kg, e))}</b> ${s.stagne && !DRAFT.decharge && !DRAFT.reprise ? '<span class="pr">Stagnation</span> ' : ""}<span class="muted">${esc(s.consigne)}</span></p>${objectifHtml(e, true)}
+  h += `<p class="cible"><b>${esc(seriesTxt(s.n, s.reps, e))} · ${esc(chargeTxt(s.kg, e))}</b> ${s.stagne && !DRAFT.decharge && !DRAFT.reprise ? '<span class="pr">Stagnation</span> ' : ""}<span class="muted">${esc(s.consigne)}</span></p>${epingleHtml(e)}${objectifHtml(e, true)}
     <input class="note" id="note-${xi}" data-bind="note" data-x="${xi}" placeholder="Ajouter une remarque (montage, sensation…)" value="${esc(x.note)}" aria-label="Remarque">
     <table class="sets${chrono ? " chrono" : ""}"><thead><tr><th scope="col">Série</th><th scope="col">Précédent</th><th scope="col">${isCorps(e) ? "± kg" : "kg"}</th><th scope="col">${isTemps(e) ? "Sec." : isInter(e) ? "Susp." : "Reps"}</th>${chrono ? "" : '<th scope="col"><abbr title="Reps en réserve">Rés.</abbr></th>'}<th scope="col"><span class="sr">Fait</span>${chrono ? "▶" : "✓"}</th></tr></thead><tbody>`;
+  const ech = !fait && !x.series.some((z) => z.t === "E") && barreDe(e) ? echauffement(e, Math.max(0, ...x.series.map((z) => num(z.kg)))) : [];
+  if (ech.length) h = h.replace('<table class="sets', `<div class="echauf"><div class="grow"><b>Échauffement conseillé</b>${ech.map((z) => `<span>${fmt(z.kg)} kg × ${z.reps}<small>${esc(z.txt)}</small></span>`).join("")}</div><button type="button" class="btn doux" data-act="x-warm" data-x="${xi}">Ajouter</button></div><table class="sets`);
   let wn = 0;
   x.series.forEach((z, si) => {
-    const label = z.t === "E" ? "É" : String(++wn), p = prev[si], ouvert = UI.rirOpen === `${xi}-${si}`;
+    const label = z.t === "E" ? "É" : String(++wn), p = serieAvant(prev, x.series, si), ouvert = UI.rirOpen === `${xi}-${si}`;
     h += `<tr class="${z.ok ? "ok" : ""}"><td><button type="button" class="set-n${z.t === "E" ? " warm" : ""}" data-act="s-type" data-x="${xi}" data-s="${si}" aria-label="Série ${label}, toucher pour passer en ${z.t === "E" ? "série de travail" : "échauffement"}">${label}</button></td>
       <td>${p ? `<button type="button" class="prev" data-act="s-prev" data-x="${xi}" data-s="${si}" aria-label="Reprendre la série précédente">${esc(kgLabel(p.kg, e).replace(" kg", ""))} × ${num(p[k])}${isTemps(e) ? " s" : ""}</button>` : '<span class="muted">—</span>'}</td>
       <td><input id="kg-${xi}-${si}" inputmode="decimal" data-bind="kg" data-x="${xi}" data-s="${si}" value="${esc(fmt(z.kg))}" aria-label="Charge série ${label}"></td>
@@ -1020,22 +1101,24 @@ function calendrier() {
   const off = UI.mois || 0, d0 = new Date(); d0.setHours(12, 0, 0, 0); d0.setDate(1); d0.setMonth(d0.getMonth() + off);
   const m = isoDay(d0).slice(0, 7), n = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate(), vide = (d0.getDay() + 6) % 7, auj = todayISO();
   const mois = DB.seances.filter((s) => (s.date || "").startsWith(m));
+  const gr = DB.grimpe.filter((g) => (g.date || "").startsWith(m));
   const progs = [...new Set(mois.map((s) => s.programme || ""))];
   const coul = (id) => { const i = DB.programmes.findIndex((p) => p.id === id); return `var(--c${i < 0 ? 5 : i % 6})`; };
   let j = "";
   for (let i = 0; i < vide; i++) j += "<span></span>";
   for (let k = 1; k <= n; k++) {
-    const iso = `${m}-${String(k).padStart(2, "0")}`, ss = mois.filter((s) => s.date === iso);
-    j += ss.length ? `<a class="jour fait${iso === auj ? " auj" : ""}" style="--p:${coul(ss[0].programme)}" href="#historique/${esc(ss[ss.length - 1].id)}" aria-label="${k} : ${ss.length > 1 ? ss.length + " séances" : "séance " + ss[0].num}">${k}</a>` : `<span class="jour${iso === auj ? " auj" : ""}">${k}</span>`;
+    const iso = `${m}-${String(k).padStart(2, "0")}`, ss = mois.filter((s) => s.date === iso), cg = gr.some((g) => g.date === iso) ? " grimpe" : "";
+    j += ss.length ? `<a class="jour fait${cg}${iso === auj ? " auj" : ""}" style="--p:${coul(ss[0].programme)}" href="#historique/${esc(ss[ss.length - 1].id)}" aria-label="${k} : ${ss.length > 1 ? ss.length + " séances" : "séance " + ss[0].num}">${k}</a>` : `<span class="jour${cg}${iso === auj ? " auj" : ""}">${k}</span>`;
   }
   return `<div class="card cal"><div class="row"><button type="button" class="mini" data-act="cal" data-v="-1" aria-label="Mois précédent">‹</button><h3 class="grow">${esc(d0.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }))}<span class="muted small">${mois.length} séance${mois.length > 1 ? "s" : ""}</span></h3><button type="button" class="mini" data-act="cal" data-v="1" aria-label="Mois suivant" ${off >= 0 ? "disabled" : ""}>›</button></div>
     <div class="cal-g">${["L", "M", "M", "J", "V", "S", "D"].map((x) => `<b>${x}</b>`).join("")}${j}</div>
-    ${progs.length ? `<div class="legende">${progs.map((id) => { const p = DB.programmes.find((q) => q.id === id); return `<span><i style="background:${coul(id)}"></i>${esc(p ? p.nom.split(" : ")[0] : "Séance libre")}</span>`; }).join("")}</div>` : ""}</div>`;
+    ${progs.length || gr.length ? `<div class="legende">${gr.length ? '<span><i class="gr"></i>Escalade</span>' : ""}${progs.map((id) => { const p = DB.programmes.find((q) => q.id === id); return `<span><i style="background:${coul(id)}"></i>${esc(p ? p.nom.split(" : ")[0] : "Séance libre")}</span>`; }).join("")}</div>` : ""}
+    ${gr.length ? `<div class="sorties">${gr.slice().reverse().map((g) => `<div class="row"><span class="grow small"><b>${esc(dateShort(g.date))}</b> ${esc(grimpeTxt(g))}</span><button type="button" class="mini" data-act="gr-del" data-id="${esc(g.id)}" aria-label="Supprimer la sortie du ${esc(dateShort(g.date))}">✕</button></div>`).join("")}</div>` : ""}</div>`;
 }
 function viewHistorique() {
   header("Historique");
   const all = sortedSeances();
-  if (!all.length) return `<p class="muted">Aucune séance enregistrée.</p>`;
+  if (!all.length) return (DB.grimpe.length ? calendrier() : "") + `<p class="muted">Aucune séance enregistrée.</p>`;
   let h = calendrier() + `<div class="list">`, curMonth = "";
   all.forEach((s) => {
     const m = new Date((s.date || todayISO()) + "T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
@@ -1136,12 +1219,84 @@ const semTxt = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? `${Ma
 /** Bilan de la semaine en tête de l'accueil. */
 function bilanAccueil() {
   const b = bilanSemaine(0), p = bilanSemaine(-1), auj = todayISO();
-  const jours = ["L", "M", "M", "J", "V", "S", "D"].map((l, i) => { const d = new Date(b.deb); d.setDate(d.getDate() + i); const iso = isoDay(d); return `<span class="${b.jours.has(iso) ? "fait" : ""}${iso === auj ? " auj" : ""}"><i>${l}</i><b>${d.getDate()}</b></span>`; }).join("");
+  const jours = ["L", "M", "M", "J", "V", "S", "D"].map((l, i) => { const d = new Date(b.deb); d.setDate(d.getDate() + i); const iso = isoDay(d); return `<span class="${b.jours.has(iso) ? "fait" : ""}${DB.grimpe.some((g) => g.date === iso) ? " grimpe" : ""}${iso === auj ? " auj" : ""}"><i>${l}</i><b>${d.getDate()}</b></span>`; }).join("");
   const ec = (y) => (p.nb ? `<small>Sem. passée : ${y}</small>` : "");
   return `<section class="card bilan" aria-label="Bilan de la semaine"><div class="row"><h2 class="grow">Ma semaine</h2><a class="mini" href="#exercices">Détail ›</a></div>
     <div class="sem">${jours}</div>
     <div class="trio"><div><b>${b.nb}</b><span>séance${b.nb > 1 ? "s" : ""}</span>${ec(p.nb)}</div><div><b>${b.series}</b><span>séries</span>${ec(p.series)}</div><div><b>${b.duree ? semTxt(b.duree) : "—"}</b><span>de musculation</span>${ec(p.duree ? semTxt(p.duree) : "—")}</div></div>
     ${b.series ? `<div class="bilan-b">${bodyMapHeat(b.out, "md")}<div class="grow">${equilibreHtml(b.f)}</div></div>` : '<p class="muted small">Pas encore de séance cette semaine.</p>'}</section>`;
+}
+// ============================================================ Récupération par muscle
+/** Équivalent en séries difficiles d'une heure d'escalade à effort moyen. « brachial » représente ici les avant-bras. */
+const GRIMPE = {
+  bloc: { nom: "Bloc", ch: { brachial: 6, dorsaux: 4, biceps: 3.5, trapezes: 2, "deltoides-post": 2, abdos: 2, triceps: 1 } },
+  voie: { nom: "Voie", ch: { brachial: 6, dorsaux: 3, biceps: 2.5, trapezes: 1.5, "deltoides-post": 1, abdos: 1, mollets: 1 } },
+  poutre: { nom: "Poutre", ch: { brachial: 8, dorsaux: 2, biceps: 1, trapezes: 1 } }
+};
+const EFFORT = [[1, "Facile"], [2, "Modéré"], [3, "Moyen"], [4, "Dur"], [5, "Max"]];
+const grimpeTxt = (g) => `${(GRIMPE[g.type] || GRIMPE.bloc).nom}, ${semTxt(num(g.duree) * 60)}, effort ${(EFFORT.find((x) => x[0] === g.effort) || EFFORT[2])[1].toLowerCase()}`;
+const nomRecup = (k) => (k === "brachial" ? "Avant-bras" : ZONES[k][2]);
+/** Heures écoulées depuis la fin d'un effort (fin de journée si l'heure n'est pas connue). */
+const heuresDepuis = (iso, date) => Math.max(0, (Date.now() - (iso ? new Date(iso).getTime() : new Date(date + "T19:00:00").getTime())) / 36e5);
+/**
+ * Récupération estimée de chaque muscle, de 0 à 100 %. Chaque effort fatigue le muscle selon le nombre de séries
+ * (principal = 1, secondaire = ½) et la difficulté, puis la fatigue s'efface en 30 à 78 h. Les efforts s'additionnent.
+ */
+function recuperation() {
+  const f = {}, fin = {};
+  const effort = (k, S, h) => {
+    if (!ZONES[k] || S <= 0) return;
+    const F = 1 - Math.exp(-S / 5), T = 30 + 48 * F;
+    if (h >= T) return;
+    f[k] = (f[k] || 0) + F * (1 - h / T); fin[k] = Math.max(fin[k] || 0, T - h);
+  };
+  const limite = isoDay(new Date(Date.now() - 5 * 864e5));
+  DB.seances.filter((s) => (s.date || "") >= limite).forEach((s) => {
+    const memeJour = s.debut && isoDay(new Date(s.debut)) === s.date, h = heuresDepuis(memeJour ? new Date(new Date(s.debut).getTime() + num(s.duree) * 1000).toISOString() : "", s.date), S = {};
+    s.exercices.forEach((x) => { const m = musclesOf(exo(x.exo)), n = workSets(x).length * [0.8, 0.8, 0.9, 1, 1.15, 1.3][diffOf(x) || 3]; m.p.forEach((k) => { S[k] = (S[k] || 0) + n; }); m.s.forEach((k) => { S[k] = (S[k] || 0) + n / 2; }); });
+    Object.entries(S).forEach(([k, n]) => effort(k, n, h));
+  });
+  DB.grimpe.filter((g) => (g.date || "") >= limite).forEach((g) => {
+    const h = heuresDepuis(g.fin, g.date), q = Math.min(3, num(g.duree) / 60) * [1, 0.5, 0.75, 1, 1.25, 1.5][g.effort || 3];
+    Object.entries((GRIMPE[g.type] || GRIMPE.bloc).ch).forEach(([k, n]) => effort(k, n * q, h));
+  });
+  const out = {};
+  Object.keys(ZONES).forEach((k) => { out[k] = { pc: Math.round(100 * (1 - Math.min(1, f[k] || 0))), h: fin[k] || 0 }; });
+  return out;
+}
+const SEUIL_PRET = 80;
+/** « ce soir », « demain matin »… pour la fin de la récupération. */
+function quandTxt(h) {
+  const d = new Date(Date.now() + h * 36e5), j = Math.round((new Date(isoDay(d) + "T12:00:00") - new Date(todayISO() + "T12:00:00")) / 864e5), m = d.getHours() < 12 ? "matin" : d.getHours() < 18 ? "après-midi" : "soir";
+  return j === 0 ? (m === "matin" ? "ce matin" : m === "soir" ? "ce soir" : "cet après-midi") : (j === 1 ? "demain " : d.toLocaleDateString("fr-FR", { weekday: "long" }) + " ") + m;
+}
+function carteRecup() {
+  const r = recuperation(), l = Object.entries(r).filter(([, x]) => x.pc < 97).sort((a, b) => a[1].pc - b[1].pc);
+  const der = DB.grimpe[DB.grimpe.length - 1], side = (sd) => `<span class="body"><img src="img/muscles/${sd === "f" ? "front" : "back"}.webp" alt="">${l.filter(([k]) => ZONES[k][1] === sd).map(([k, x]) => `<img src="img/muscles/main/muscle-${ZONES[k][0]}.svg" alt="" style="opacity:${Math.min(1, 0.15 + (100 - x.pc) / 75).toFixed(2)}">`).join("")}</span>`;
+  const cls = (p) => (p >= SEUIL_PRET ? "bon" : p >= 50 ? "moyen" : "bas");
+  return `<section class="card recup" aria-label="Récupération"><div class="row"><h2 class="grow">Récupération</h2><button type="button" class="btn doux" data-act="grimpe">J'ai grimpé</button></div>
+    ${l.length ? `<div class="bilan-b"><span class="bodymap md" role="img" aria-label="Muscles encore fatigués, en rouge">${side("f")}${side("b")}</span><ul class="grow">${l.slice(0, 5).map(([k, x]) => `<li class="${cls(x.pc)}"><span>${esc(nomRecup(k))}</span><b>${x.pc} %</b><i><s style="width:${x.pc}%"></s></i></li>`).join("")}</ul></div>
+    <p class="muted small">${l.length > 5 ? `Les autres muscles sont à ${l[5][1].pc} % ou plus. ` : ""}Tout sera récupéré ${esc(quandTxt(Math.max(...l.map((x) => x[1].h))))}. Estimation d'après tes séries, leur difficulté et tes sorties d'escalade : tes sensations priment.</p>` : `<p class="muted small">Tous les muscles sont récupérés.</p>`}
+    ${der ? `<p class="muted small">Dernière sortie : ${esc(grimpeTxt(der))} (${esc(dateLong(der.date))}).</p>` : `<p class="muted small">Note tes sorties d'escalade ici : elles comptent surtout pour les avant-bras, les dorsaux et les biceps.</p>`}</section>`;
+}
+/** État des muscles principaux d'un programme avant de le commencer. */
+function pretHtml(p) {
+  const r = recuperation(), ks = [...new Set(p.items.flatMap((it) => musclesOf(exo(it.exo)).p))].filter((k) => r[k] && r[k].pc < SEUIL_PRET).sort((a, b) => r[a].pc - r[b].pc);
+  return ks.length ? `<p class="pret moyen">Encore en récupération : ${ks.slice(0, 3).map((k) => `${esc(nomRecup(k).toLowerCase())} ${r[k].pc} %`).join(", ")}${ks.length > 3 ? ` et ${ks.length - 3} autre${ks.length > 4 ? "s" : ""}` : ""}</p>` : '<p class="pret bon">Muscles du programme récupérés</p>';
+}
+/** Petit formulaire « J'ai grimpé » : type, durée, effort, date. */
+async function noterGrimpe() {
+  const d = DB.grimpe[DB.grimpe.length - 1] || {};
+  UI.gr = { type: d.type || "bloc", duree: d.duree || 90, effort: 3 };
+  let date = todayISO();
+  const seg = (k, l, t) => `<div class="field"><span>${t}</span><div class="seg" role="group" aria-label="${t}">${l.map(([v, n]) => `<button type="button" data-act="gr-v" data-k="${k}" data-v="${v}" aria-pressed="${UI.gr[k] === v}">${n}</button>`).join("")}</div></div>`;
+  const m = modal("J'ai grimpé", `<div class="grimpe">${seg("type", Object.entries(GRIMPE).map(([k, g]) => [k, g.nom]), "Type")}${seg("duree", [[30, "30 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"], [180, "3 h"]], "Temps passé à grimper, repos compris")}${seg("effort", EFFORT, "Effort ressenti")}<label class="field" for="gr-d"><span>Date</span><input type="date" id="gr-d" value="${date}" max="${date}"></label></div>`, [{ label: "Annuler", cls: "secondary", value: false }, { label: "Enregistrer", value: true }]);
+  $("#gr-d").addEventListener("input", (ev) => { date = ev.target.value; });
+  if ((await m) !== true) return;
+  if (!date || date > todayISO()) date = todayISO();
+  const g = { id: uid(), date, ...UI.gr }; if (date === todayISO()) g.fin = new Date().toISOString();
+  DB.grimpe = DB.grimpe.concat([g]).sort((a, b) => a.date.localeCompare(b.date)); META.grMod.push(g.id); saveDB(); scheduleSync();
+  toast("Sortie d'escalade enregistrée."); render();
 }
 /** Carte du corps colorée selon le nombre de séries de la semaine. */
 function bodyMapHeat(vol, size = "lg") {
@@ -1161,7 +1316,7 @@ function viewExercices() {
     <div class="map-modal">${bodyMapHeat(v.out)}</div>
     ${v.series ? `<div>${equilibreHtml(v.f)}</div>` : ""}
     ${rows.length ? `<div class="tbl-wrap"><table class="data vol"><thead><tr><th>Muscle</th><th class="n">S-3</th><th class="n">S-2</th><th class="n">S-1</th><th class="n">Séries</th></tr></thead><tbody>${rows.map(([k, n]) => `<tr><td>${esc(ZONES[k][2])}<div class="vbar"><i style="width:${(100 * n / maxV).toFixed(0)}%"></i></div></td>${weeks.slice(0, 3).map((w) => `<td class="n muted">${w[k] ? fmt(w[k], 1) : "·"}</td>`).join("")}<td class="n"><b>${fmt(n, 1)}</b></td></tr>`).join("")}</tbody></table></div>` : '<p class="muted small">Aucune séance cette semaine.</p>'}
-    <p class="muted small">Séries de travail : muscle principal = 1, secondaire = ½. Dans l'équilibre, chaque exercice compte une seule fois, selon son muscle principal (les avant-bras n'y comptent pas). L'escalade n'est pas comptée : elle charge déjà fortement dorsaux, biceps et avant-bras.</p></div>`;
+    <p class="muted small">Séries de travail : muscle principal = 1, secondaire = ½. Dans l'équilibre, chaque exercice compte une seule fois, selon son muscle principal (les avant-bras n'y comptent pas). L'escalade n'est pas comptée ici, seulement dans la récupération de l'accueil.</p></div>`;
   const pts = POIDS.list.slice(-30).map(([d, k]) => ({ y: k, label: dateShort(d) }));
   h += `<div class="card"><h3>Poids de corps</h3><p class="small">Valeur utilisée : <b>${fmt(poidsActuel(), 1)} kg</b>${CFG.poidsAuto && POIDS.list.length ? ` (moyenne 7 j, carnet nutrition, dernière pesée ${dateShort(POIDS.list[POIDS.list.length - 1][0])})` : " (saisie dans Réglages)"}</p>${pts.length > 1 ? lineChart(pts, "kg") : ""}${POIDS.err ? `<div class="banner warn">${esc(POIDS.err)}</div>` : ""}</div>`;
   const used = DB.exercices.slice().sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
@@ -1200,6 +1355,7 @@ function viewExercice(id) {
   if (!e) { header("Exercice introuvable"); return `<p><a href="#exercices">Retour</a></p>`; }
   header(e.nom, esc(e.unite || ""));
   let h = ficheOnglets(id, true);
+  h += e.epingle ? epingleHtml(e) : `<button type="button" class="btn secondary" data-act="epingle" data-exo="${esc(e.id)}">Épingler une note</button>`;
   const ob = e.objectif || {};
   h += `<details class="card"><summary><h3>Objectif</h3></summary>${ob.date ? "" : '<p class="muted small">Pas d\'objectif : fixe une charge, des reps et une date à atteindre.</p>'}
     <div class="fgrid">
@@ -1275,7 +1431,7 @@ function viewReglages() {
   const last = META.lastSync ? new Date(META.lastSync).toLocaleString("fr-FR") : "jamais";
   const th = (v, t) => `<button type="button" data-act="theme" data-v="${v}" aria-pressed="${CFG.theme === v}">${t}</button>`;
   return `<div class="card"><h3>Apparence</h3><div class="seg" role="group" aria-label="Thème">${th("sombre", "Sombre")}${th("clair", "Clair")}${th("auto", "Comme le téléphone")}</div></div>` + updateCard() + `<div class="card"><h3>Sauvegarde GitHub</h3>
-    <p class="muted small">Les séances sont enregistrées dans <code>seances.json</code> et les programmes dans <code>programmes.json</code> du dépôt privé. Le jeton reste sur ce téléphone.</p>
+    <p class="muted small">Les séances sont enregistrées dans <code>seances.json</code> et les programmes dans <code>programmes.json</code> du dépôt privé, les sorties d'escalade dans <code>escalade.json</code>. Le jeton reste sur ce téléphone.</p>
     <div class="fgrid"><label class="field" for="g-owner"><span>Compte</span><input id="g-owner" data-cfg="owner" value="${esc(CFG.owner)}" autocapitalize="off"></label>
     <label class="field" for="g-repo"><span>Dépôt</span><input id="g-repo" data-cfg="repo" value="${esc(CFG.repo)}" autocapitalize="off"></label>
     <label class="field" for="g-branch"><span>Branche</span><input id="g-branch" data-cfg="branch" value="${esc(CFG.branch)}" autocapitalize="off"></label>
@@ -1376,20 +1532,31 @@ document.addEventListener("click", async (ev) => {
     }
     case "s-rir": { const z = X.series[si], v = +b.dataset.v; z.rir = z.rir === v ? undefined : v; UI.rirOpen = null; saveDraft(); const sc = window.scrollY; render(); window.scrollTo(0, sc); if (UI.focusPending && z.rir !== undefined) { UI.focusPending = false; setTimeout(() => focusCurrent(), 450); } return; }
     case "s-rir-open": { const k = xi + "-" + si; UI.rirOpen = UI.rirOpen === k ? null : k; const sc = window.scrollY; render(); window.scrollTo(0, sc); return; }
+    case "x-warm": { ajouterEchauffement(X); saveDraft(); const sc = window.scrollY; render(); window.scrollTo(0, sc); return; }
+    case "epingle": return epingler(b.dataset.exo);
+    case "grimpe": return noterGrimpe();
+    case "gr-v": { UI.gr[b.dataset.k] = b.dataset.k === "type" ? b.dataset.v : +b.dataset.v; b.parentElement.querySelectorAll("button").forEach((q) => q.setAttribute("aria-pressed", q === b)); return; }
+    case "gr-del": {
+      const g = DB.grimpe.find((q) => q.id === b.dataset.id); if (!g) return;
+      const ok = await modal("Supprimer cette sortie ?", `<p>${esc(grimpeTxt(g))}, ${esc(dateLong(g.date))}.</p>`, [{ label: "Annuler", cls: "secondary", value: false }, { label: "Supprimer", cls: "danger", value: true }]);
+      if (ok) { DB.grimpe = DB.grimpe.filter((q) => q.id !== g.id); META.grMod = META.grMod.filter((q) => q !== g.id); if (!META.grDel.includes(g.id)) META.grDel.push(g.id); saveDB(); scheduleSync(); render(); }
+      return;
+    }
     case "x-go": { UI.focusPending = false; scrollToExo(xi); return; }
     case "f-tab": { UI.ficheTab = b.dataset.v; const c = b.closest("[data-fiche]"); if (c) { c.outerHTML = ficheOnglets(c.dataset.fiche, c.dataset.page === "1"); const m = $("#modal-root .modal"); if (m) m.scrollTop = 0; } return; }
     case "cal": UI.mois = Math.min(0, (UI.mois || 0) + num(b.dataset.v)); { const sc = window.scrollY; render(); window.scrollTo(0, sc); } return;
     case "s-type": { const z = X.series[si]; z.t = z.t === "E" ? "T" : "E"; saveDraft(); return render(); }
-    case "s-prev": { const p = prevSetsOf(X.exo)[si], k = vKey(exo(X.exo)); if (p) { X.series[si].kg = p.kg; X.series[si][k] = p[k]; saveDraft(); render(); } return; }
+    case "s-prev": { const p = serieAvant(prevSetsOf(X.exo), X.series, si), k = vKey(exo(X.exo)); if (p) { X.series[si].kg = p.kg; X.series[si][k] = p[k]; saveDraft(); render(); } return; }
     case "s-add": { const e = exo(X.exo), k = vKey(e), l = X.series[X.series.length - 1] || { kg: 0, [k]: e.min }; X.series.push({ t: "T", kg: l.kg, [k]: l[k], ok: false }); saveDraft(); return render(); }
     case "s-del": { X.series.pop(); saveDraft(); return render(); }
     case "x-diff": { const v = +b.dataset.v; X.difficulte = X.difficulte === v ? null : v; saveDraft(); return render(); }
     case "x-skip": { X.saute = !X.saute; saveDraft(); return render(); }
     case "x-menu": {
       const r = await modal(exo(X.exo).nom, `<p class="muted small">Que veux-tu faire avec cet exercice ?</p>`, [
-        { label: "Ajouter un échauffement", cls: "secondary", value: "warm" }, { label: X.saute ? "Reprendre" : "Pas fait aujourd'hui", cls: "secondary", value: "skip" },
+        { label: "Ajouter l'échauffement", cls: "secondary", value: "warm" }, { label: exo(X.exo).epingle ? "Modifier la note épinglée" : "Épingler une note", cls: "secondary", value: "note" }, { label: X.saute ? "Reprendre" : "Pas fait aujourd'hui", cls: "secondary", value: "skip" },
         { label: "Remplacer", cls: "secondary", value: "swap" }, { label: "Retirer de la séance", cls: "danger", value: "remove" }]);
-      if (r === "warm") { const e = exo(X.exo), k = vKey(e), f = X.series[0] || { kg: 0, [k]: 8 }; X.series.unshift({ t: "E", kg: isCorps(e) ? num(f.kg) : Math.round(num(f.kg) * 0.5), [k]: Math.max(5, num(f[k])), ok: false }); }
+      if (r === "warm") ajouterEchauffement(X);
+      if (r === "note") return epingler(X.exo);
       if (r === "skip") X.saute = !X.saute;
       if (r === "remove") DRAFT.exercices.splice(xi, 1);
       if (r === "swap") { const id = await pickExercise("Remplacer par", DRAFT.exercices.map((q) => q.exo)); if (id) DRAFT.exercices[xi] = newDraftExo(id, X.bloc, X.series.filter((q) => q.t !== "E").length, draftMode()); }
@@ -1529,7 +1696,7 @@ document.addEventListener("change", async (ev) => {
       const j = JSON.parse(await t.files[0].text());
       if (!Array.isArray(j.seances) || !Array.isArray(j.exercices)) throw new Error("format");
       const ok = await modal("Importer ce fichier ?", `<p>${j.seances.length} séances et ${j.exercices.length} exercices remplaceront le carnet de ce téléphone, puis seront envoyés sur GitHub.</p>`, [{ label: "Annuler", cls: "secondary", value: false }, { label: "Importer", value: true }]);
-      if (ok) { DB = { exercices: j.exercices, programmes: j.programmes || [], seances: j.seances }; META.modIds = DB.seances.map((s) => s.id); META.dirtyProg = true; saveDB(); scheduleSync(100); render(); toast("Carnet importé."); }
+      if (ok) { DB = { exercices: j.exercices, programmes: j.programmes || [], seances: j.seances, grimpe: Array.isArray(j.grimpe) ? j.grimpe : DB.grimpe }; META.modIds = DB.seances.map((s) => s.id); META.grMod = DB.grimpe.map((g) => g.id); META.dirtyProg = true; saveDB(); scheduleSync(100); render(); toast("Carnet importé."); }
     } catch (e) { toast("Ce fichier n'est pas un export du carnet."); }
     t.value = "";
   }
