@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#14181d">
+<meta name="theme-color" content="#0b0d10">
 <meta name="description" content="Carnet de musculation personnel : séances, minuteur de repos, progression et records, sauvegarde sur GitHub.">
 <title>Carnet de musculation</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,18 +12,22 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+/* Thème appliqué avant l'affichage, pour éviter un éclair blanc. Même règle que appliquerTheme() dans app.js. */
+(function () { var t; try { t = (JSON.parse(localStorage.getItem("cm.cfg")) || {}).theme; } catch (e) {} document.documentElement.dataset.mode = t === "clair" || (t === "auto" && !matchMedia("(prefers-color-scheme: dark)").matches) ? "clair" : "sombre"; })();
+</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top" id="top"></header>
 <main id="main"><p class="muted">Chargement…</p></main>
 <nav class="bottom" id="nav" aria-label="Navigation principale">
-  <a href="#accueil" data-nav="accueil"><span class="ico" aria-hidden="true">▶</span>Séance</a>
-  <a href="#historique" data-nav="historique"><span class="ico" aria-hidden="true">☰</span>Historique</a>
-  <a href="#tableau" data-nav="tableau" class="desk"><span class="ico" aria-hidden="true">▦</span>Tableau</a>
-  <a href="#exercices" data-nav="exercices"><span class="ico" aria-hidden="true">↗</span>Progrès</a>
-  <a href="#outils" data-nav="outils"><span class="ico" aria-hidden="true">⊙</span>Outils</a>
-  <a href="#reglages" data-nav="reglages"><span class="ico" aria-hidden="true">⚙</span>Réglages</a>
+  <a href="#accueil" data-nav="accueil"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6M7 6.5v11M17 6.5v11M20 9v6M7 12h10"/></svg>Séance</a>
+  <a href="#historique" data-nav="historique"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Historique</a>
+  <a href="#tableau" data-nav="tableau" class="desk"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></svg>Tableau</a>
+  <a href="#exercices" data-nav="exercices"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M5 15l5-5 4 3 6-7"/></svg>Progrès</a>
+  <a href="#outils" data-nav="outils"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/></svg>Outils</a>
+  <a href="#reglages" data-nav="reglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 12h2M11 12h8M5 17h8M17 17h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg>Réglages</a>
 </nav>
 <div class="timer" id="timer" hidden>
   <div class="timer-inner">
