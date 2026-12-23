@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.15.4";
+const APP_VERSION = "1.15.5";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -125,19 +125,27 @@ function bestOf(exoId, seances = DB.seances) {
   }
   return r;
 }
-/** Stagnation : aucun progrès sur les 3 dernières séances (depuis la dernière décharge). */
+/** Séances d'affilée sans progrès, où l'exercice a vraiment été fait, avant de conseiller une décharge. */
+const STAGNE_SEANCES = 3;
+/** Au-delà de ce nombre de jours sans faire l'exercice, le repos a déjà joué le rôle de décharge : le compteur repart de zéro. */
+const STAGNE_PAUSE = 14;
+const joursEntre = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+/** Stagnation : aucun progrès sur les dernières séances où l'exercice a été fait (depuis la dernière décharge, reprise ou longue pause). */
 function stagnation(exoId) {
   const e = exo(exoId);
   let h = historyOf(exoId);
   // Une décharge ou une reprise remet le compteur à zéro.
   const lastDl = h.map((o) => !!(o.s.decharge || o.s.reprise)).lastIndexOf(true);
   if (lastDl >= 0) h = h.slice(lastDl + 1);
-  h = h.filter((o) => !o.s.decharge);
-  if (h.length < 4) return false;
+  // Une longue pause aussi, qu'elle soit entre deux séances ou en cours.
+  if (!h.length || joursEntre(h[h.length - 1].s.date, todayISO()) > STAGNE_PAUSE) return false;
+  for (let i = h.length - 1; i > 0; i--) if (joursEntre(h[i - 1].s.date, h[i].s.date) > STAGNE_PAUSE) { h = h.slice(i); break; }
+  // Il faut une séance de référence, puis STAGNE_SEANCES séances sans la dépasser.
+  if (h.length < STAGNE_SEANCES + 1) return false;
   const sc = h.map(({ s, x }) => Math.max(...workSets(x).map((z) => setScore(z, e, s.pc))));
-  const before = Math.max(...sc.slice(0, -3)), recent = Math.max(...sc.slice(-3));
+  const before = Math.max(...sc.slice(0, -STAGNE_SEANCES)), recent = Math.max(...sc.slice(-STAGNE_SEANCES));
   // Pas de progrès alors que c'était dur : sans difficulté (moyenne < 3), c'est plutôt une charge trop légère.
-  const dMoy = h.slice(-3).reduce((t, o) => t + (diffOf(o.x) || 3), 0) / 3;
+  const dMoy = h.slice(-STAGNE_SEANCES).reduce((t, o) => t + (diffOf(o.x) || 3), 0) / STAGNE_SEANCES;
   return recent <= before * 1.005 && dMoy >= 3;
 }
 // ============================================================ Objectifs
@@ -227,7 +235,7 @@ function suggest(exoId, defaultSets, opts = {}) {
     if (isTemps(e)) out.reps = Math.max(e.min, Math.round(out.reps * 0.7));
     n = Math.max(1, n - 1);
     out.consigne = "Séance de décharge : charge allégée et une série de moins, sans aller à l'échec.";
-  } else if (stagne) out.consigne += " Pas de progrès depuis 3 séances : une séance de décharge peut relancer la progression.";
+  } else if (stagne) out.consigne += ` Pas de progrès sur les ${STAGNE_SEANCES} dernières séances de cet exercice : une séance de décharge peut relancer la progression.`;
   out.kg = Math.round(out.kg * 100) / 100;
   return { ...out, n, last, stagne };
 }
@@ -806,7 +814,7 @@ function viewAccueil() {
   DB.programmes.forEach((p) => {
     const lastP = all.find((s) => s.programme === p.id);
     const stag = p.items.filter((it) => stagnation(it.exo)).map((it) => exo(it.exo).nom);
-    if (stag.length && !DRAFT) h += `<div class="banner warn"><b>Décharge conseillée</b> pour ${esc(p.nom)} : pas de progrès depuis 3 séances sur ${stag.map(esc).join(", ")}. Une séance plus légère (−10 %, une série de moins) aide à repartir.<div class="row" style="margin-top:8px"><button type="button" class="btn secondary" data-act="start-dl" data-id="${esc(p.id)}">Séance de décharge</button></div></div>`;
+    if (stag.length && !DRAFT) h += `<div class="banner warn"><b>Décharge conseillée</b> pour ${esc(p.nom)} : pas de progrès sur les ${STAGNE_SEANCES} dernières séances où tu as fait : ${stag.map(esc).join(", ")}. Une séance plus légère (−10 %, une série de moins) aide à repartir.<div class="row" style="margin-top:8px"><button type="button" class="btn secondary" data-act="start-dl" data-id="${esc(p.id)}">Séance de décharge</button></div></div>`;
     h += `<div class="card"><a class="row link" href="#apercu/${esc(p.id)}"><div class="grow"><h3>${esc(p.nom)}</h3><div class="muted small">${p.items.length} exercices · ${lastP ? "dernière fois le " + dateLong(lastP.date) : "jamais fait"}</div></div><span class="muted" aria-hidden="true">›</span></a>
       ${progTable(p, rep ? "reprise" : false, true)}
       <div class="row"><button type="button" class="btn grow" data-act="${rep ? "start-rep" : "start"}" data-id="${esc(p.id)}" ${DRAFT ? "disabled" : ""}>Commencer</button><a class="btn secondary" href="#apercu/${esc(p.id)}">Détail</a><a class="btn secondary" href="#programme/${esc(p.id)}">Modifier</a></div></div>`;
