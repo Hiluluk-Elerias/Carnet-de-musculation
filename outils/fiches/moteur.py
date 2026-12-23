@@ -166,7 +166,7 @@ def build(p):
             Ak = add(K, mul(vdir(l['sh']), l2))
         S['th_' + side] = Seg(base, K, 'ccw')
         S['sh_' + side] = Seg(K, Ak, 'ccw')
-        S['foot_' + side] = dict(at=Ak, ang=l.get('ft', 90))
+        S['foot_' + side] = dict(at=Ak, ang=l.get('ft', 90), toe=l.get('toe'))
     return S
 
 
@@ -194,6 +194,7 @@ HEAD = [(-2.4, 0.2), (-6.6, 3.2), (-8.2, 8.2), (-7.4, 14.2), (-4.2, 18.8), (0.6,
         (7.6, 1.7), (5.4, 0.3), (2.0, 0.7)]
 FOOT = [(-4.6, 0.8), (-5.4, -3.2), (-4.2, -6.6), (-1.0, -7.2), (7.0, -7.0), (14.5, -6.6), (19.0, -5.6),
         (20.6, -4.2), (19.6, -2.8), (15.5, -2.2), (9.5, -0.6), (4.0, 2.0), (1.0, 3.6), (-2.8, 3.2)]
+BALL = (12.0, -6.7)  # articulation des orteils, sous l'avant-pied
 
 # ------------------------------------------------------------------ muscles
 # A et B : (segment, t le long du segment, décalage perpendiculaire ; positif = face avant)
@@ -261,12 +262,13 @@ def spindle(A, B, w, peak=0.5, bias=0.0, n=8):
 
 # ------------------------------------------------------------------ cadre de dessin
 class Frame:
-    def __init__(self, hl=None):
+    def __init__(self, hl=None, hl_loin=None):
         self.items = []
         self.pts = []
         self.tags = {}
         self.anchors = {}
         self.hl = hl or {}
+        self.hl_loin = self.hl if hl_loin is None else hl_loin  # muscles colorés du côté éloigné (exercices sur une jambe)
 
     def add(self, z, svg, pts=(), tag=None):
         self.items.append((z, len(self.items), svg))
@@ -344,7 +346,7 @@ def draw_muscle(fr, S, side, m, z):
     A = seg_of(S, m['A'][0], side).pt(m['A'][1], m['A'][2])
     B = seg_of(S, m['B'][0], side).pt(m['B'][1], m['B'][2])
     outline, mid, nrm = spindle(A, B, m['w'], m.get('peak', 0.5), m.get('bias', 0.0))
-    role = fr.hl.get(m['id'])
+    role = (fr.hl_loin if side == 'far' else fr.hl).get(m['id'])
     if STYLE == 'plat':
         if not role:
             return
@@ -432,6 +434,11 @@ def draw_foot(fr, S, side, z):
     d = vdir(f['ang'])
     n = ccw(d)
     pts = [add(f['at'], mul(d, x), mul(n, y)) for x, y in FOOT]
+    if f.get('toe') is not None:  # orteils pliés : l'avant du pied garde sa propre direction (talon levé)
+        ball = add(f['at'], mul(d, BALL[0]), mul(n, BALL[1]))
+        td = vdir(f['toe'])
+        tn = ccw(td)
+        pts = [add(ball, mul(td, x - BALL[0]), mul(tn, y - BALL[1])) if x > BALL[0] else q for q, (x, y) in zip(pts, FOOT)]
     shape(fr, z, pts, PAL[side]['skin'], PAL[side]['skin_line'], 0.6, tag='foot_' + side)
 
 
