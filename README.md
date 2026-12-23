@@ -2,13 +2,16 @@
 
 Application web personnelle pour suivre ses séances de musculation, dans l'esprit de Hevy :
 
-- séance série par série, avec la performance précédente en face de chaque série ;
+- séance en tableau, exercice après exercice, avec une bande de vignettes pour passer de l'un à l'autre ;
+- séries avec la performance précédente en face de chaque série ;
 - minuteur de repos lancé en cochant une série, avec l'exercice suivant du bloc (A1 → A2 → A3) ;
 - proposition automatique de la séance suivante (double progression selon la difficulté ressentie de 1 à 5) ;
 - records (1RM estimé, charge max, volume) et graphique de progression par exercice ;
 - programmes et exercices modifiables, séries d'échauffement ;
 - calculateur de disques et tableau de pourcentages du 1RM ;
-- fiches d'exercice : planche anatomique dessinée (muscles principaux en rouge, secondaires en orangé), départ et arrivée du mouvement, consignes et points d'attention ;
+- fiches d'exercice en trois onglets : technique (animation 3D, muscles principaux en rouge et secondaires en orangé, consignes), résumé (courbe, records par nombre de reps) et historique ;
+- bilan de la semaine en tête de l'accueil (séances, séries, équilibre poussée/tirage et haut/jambes) et calendrier des séances ;
+- thème sombre (par défaut), clair ou celui du téléphone, au choix dans Réglages ;
 - reps en réserve par série, supersets regroupés, détection de stagnation et séance de décharge ;
 - exercices au temps (gainage) et en intervalles (poutre) avec chrono d'effort ;
 - volume hebdomadaire par muscle sur la carte du corps ;
@@ -56,6 +59,15 @@ Le jeton reste dans le stockage local du téléphone.
 
 ## Fiches d'exercice
 
+Les animations (`fiches/anim/<id>.webp`, vignette `<id>-v.webp`) sont originales : un mannequin 3D posé et rendu avec Blender en Python
+par les scripts de `outils/animations/`. Le champ `anim` de `fiches.json` les active ; sans lui, la fiche montre le dessin `fiches/plat/`.
+Elles sont gardées sur le téléphone d'une version à l'autre : pour en remplacer une, change aussi son nom de fichier.
+
+1. `pip install bpy numpy pillow` (Python 3.13) et récupérer le paquet `anny` 0.6.2 (dossier `anny/data/mpfb2`) ;
+2. `corps.py` prépare le corps (`corps.npz`) ;
+3. `boucles.py` et `seances.py` calculent 12 images par exercice ;
+4. `exporter.py` assemble les WebP et met à jour `fiches.json`.
+
 Les dessins des fiches (`fiches/plat/*.svg`) sont originaux, en style simple (mannequin gris, muscles travaillés en couleur),
 générés par `STYLE_FICHE=plat python3 outils/fiches/planches.py`.
 
@@ -67,6 +79,7 @@ Pour ajouter un exercice : une fonction de pose dans `planches.py`, une entrée 
 
 ## Crédits des illustrations
 
+- Mannequin des animations : corps [MakeHuman](http://www.makehumancommunity.org/), licence CC0.
 - Dessins d'exercices (`img/dessins/`, `catalogue-dessins.json`) : [Everkinetic](https://github.com/everkinetic/data), licence CC BY-SA 4.0.
 - Photos d'exercices (`img/exos/`, `catalogue.json`) : [Free Exercise DB](https://github.com/yuhonas/free-exercise-db), domaine public (Unlicense).
 - Cartes musculaires (`img/muscles/`) : projet [wger](https://github.com/wger-project/wger), d'après les planches « Muscular system » de Wikimedia Commons ; silhouettes converties en WebP.
