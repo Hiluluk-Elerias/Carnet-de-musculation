@@ -360,3 +360,26 @@ nav.bottom a.desk { display: none; }
 .obj-bar { position: relative; height: 8px; background: var(--line); border-radius: 4px; }
 .obj-bar i { display: block; height: 100%; background: var(--obj); border-radius: 4px; }
 .obj-bar s { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink); text-decoration: none; }
+
+/* Récupération, escalade, échauffement, note épinglée */
+.recup h2 { margin: 0; }
+.recup ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.recup li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font-size: 14px; }
+.recup li b { font-variant-numeric: tabular-nums; }
+.recup li i { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.recup li s { display: block; height: 100%; border-radius: 3px; background: var(--etat); }
+.bon { --etat: #22a06b; } .moyen { --etat: #e08a1e; } .bas { --etat: #dc2626; }
+.pret { margin: 0; font-size: 14px; display: flex; gap: 8px; align-items: baseline; }
+.pret::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--etat); }
+.sem .grimpe b, .jour.grimpe { position: relative; }
+.sem .grimpe b::after, .jour.grimpe::after { content: ""; position: absolute; right: -1px; top: -1px; width: 11px; height: 11px; border-radius: 50%; background: #a855f7; border: 2px solid var(--surface); }
+.legende i.gr { background: #a855f7; }
+.sorties { display: flex; flex-direction: column; gap: 4px; }
+.grimpe .field { margin-bottom: 14px; }
+.grimpe .seg button { padding: 10px 2px; font-size: 14px; }
+.echauf { display: flex; gap: 10px; align-items: center; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.echauf span { display: block; font-variant-numeric: tabular-nums; }
+.echauf small { color: var(--muted); font-size: 13px; margin-left: 8px; }
+.epingle { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; border: 0; border-left: 3px solid #e0a51e; border-radius: 0 8px 8px 0; background: var(--surface-2); color: var(--ink); padding: 9px 12px; font-size: 14px; line-height: 1.4; }
+.epingle svg { width: 16px; height: 16px; flex: none; fill: #e0a51e; margin-top: 2px; }
+.epingle span { white-space: pre-line; overflow-wrap: anywhere; }
