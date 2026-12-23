@@ -740,5 +740,35 @@
   "respiration": "Souffle en montant, inspire en descendant.",
   "apport": "En escalade, des mollets endurants aident à garder le talon stable sur les petites prises de pied et en dalle, et à retarder les tremblements de jambe. Sur une jambe, le poids du corps suffit pour commencer et chaque côté travaille autant.",
   "dessin": "fiches/plat/mollets-debout.svg"
+ },
+ "squat-barre": {
+  "titre": "Squat à la barre dans le rack",
+  "principaux": [
+   "Quadriceps",
+   "Grand fessier"
+  ],
+  "secondaires": [
+   "Ischio-jambiers",
+   "Adducteurs",
+   "Érecteurs du rachis et abdominaux (gainage)"
+  ],
+  "depart": "Règle les supports pour que la barre soit un peu sous la hauteur des épaules, et les barres de sécurité juste sous ta position la plus basse. Vérifie ce réglage avec la barre à vide. Passe sous la barre, pose-la sur le haut des trapèzes (jamais sur la nuque), mains un peu plus larges que les épaules. Décroche, recule de deux petits pas, pieds à largeur d'épaules, pointes légèrement ouvertes.",
+  "mouvement": [
+   "Inspire et gaine le ventre, puis descends en 2 à 3 secondes en pliant les genoux et les hanches en même temps.",
+   "Descends jusqu'à ce que les cuisses soient à peu près à l'horizontale, ou moins bas si le dos commence à s'arrondir.",
+   "Remonte en poussant dans tout le pied, la poitrine et les hanches montent ensemble.",
+   "Après la dernière rep, avance jusqu'à toucher les montants, puis repose la barre."
+  ],
+  "attention": [
+   "Garde 2 à 3 reps en réserve à chaque série.",
+   "Barres de sécurité toujours en place : si tu restes bloqué en bas, pose la barre dessus.",
+   "Fais une série d'échauffement de 8 reps avec la barre à vide avant la première série.",
+   "Les genoux suivent la direction des pieds, sans rentrer vers l'intérieur ; les talons restent au sol.",
+   "Le dos garde sa forme naturelle du début à la fin.",
+   "Si l'épaule ou le poignet gêne, écarte un peu plus les mains. En cas de fourmillements ou de douleur, arrête l'exercice."
+  ],
+  "respiration": "Inspire avant de descendre, garde le ventre gainé, souffle en fin de remontée.",
+  "apport": "Il donne aux quadriceps un deuxième travail dans la semaine, en plus du split squat de la séance B. En escalade, il renforce les poussées de jambes : montées de pied hautes, rétablissements et départs en bloc.",
+  "dessin": "fiches/plat/squat-barre.svg"
  }
 }
