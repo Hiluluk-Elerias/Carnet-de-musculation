@@ -1,5 +1,5 @@
 /* Garde l'appli disponible hors ligne. Les appels à GitHub ne sont jamais mis en cache. */
-const CACHE = "carnet-muscu-v1.17.0";
+const CACHE = "carnet-muscu-v1.18.0";
 /** Animations des exercices : gardées d'une version à l'autre (une image modifiée change de nom de fichier). */
 const IMAGES = "carnet-images";
 const SHELL = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "demarrage.json", "fiches/fiches.json", "icons/icon-192.png", "icons/icon-512.png",

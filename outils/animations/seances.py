@@ -274,8 +274,8 @@ def rowing(t):
         k = cote(c); C.jambe(c, dir_cuisse=d, dir_tibia=d, genou=R @ DEV, pied=R @ DEV + d * .25, haut=-d)
         C.epaule(c, eleve=2, avance=12 - 26 * t); saisie(c, b + GAU * k * .34, Z, DEV, mix(GAU * k + DEV * .3 - Z * .3, GAU * k * .75 - Z * .8 + DEV * .1, t))
     deux_poings(); dessine(['dorsal', 'trap', 'rhombo'], ['delt_post', 'biceps', 'grand_rond']); m = mats()
-    barre(b, .80, m)
-    for s in (-1, 1): poteau(s * .66, b[1] + .05, 1.25, m); boite((s * .66, b[1] + .05, .03), (.07, .9, .06), m['cadre']); boite((s * .66, b[1] - .01, .925), (.05, .10, .03), m['noir'])
+    barre(b, 1.06, m)
+    for s in (-1, 1): poteau(s * .92, b[1] + .05, 1.25, m); boite((s * .92, b[1] + .05, .03), (.07, .9, .06), m['cadre']); boite((s * .92, b[1] - .01, .925), (.05, .10, .03), m['noir'])
     sol()
 
 
