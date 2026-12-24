@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.17.0";
+const APP_VERSION = "1.18.0";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -869,7 +869,7 @@ const vignetteOf = (anim) => anim.replace(/\.webp$/, "-v.webp");
 /** Illustration de la fiche : animation, avec image fixe si le téléphone demande moins de mouvements, sinon l'ancien dessin. */
 function ficheImage(id) {
   const f = FICHES[id], alt = `Exécution et muscles sollicités : ${esc(f.principaux.join(", "))}`;
-  if (f.anim) return `<figure class="anim"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${esc(vignetteOf(f.anim))}"><img src="${esc(f.anim)}" width="480" height="480" alt="${alt}"></picture></figure>`;
+  if (f.anim) return `<figure class="anim"><picture><source media="(prefers-reduced-motion: reduce)" srcset="${esc(vignetteOf(f.anim))}"><img src="${esc(f.anim)}" width="640" height="640" alt="${alt}"></picture></figure>`;
   return `<figure class="rendu"><img src="${esc(f.dessin || `fiches/svg/${id}-mouvement.svg`)}" alt="${alt}" loading="lazy"></figure>`;
 }
 function ficheTechnique(id) {
@@ -1462,7 +1462,7 @@ function viewReglages() {
     <div class="row wrap"><button type="button" class="btn secondary" data-act="nat-perm">Autoriser les notifications</button><button type="button" class="btn secondary" data-act="nat-exact">Autoriser les alarmes exactes</button><button type="button" class="btn secondary" data-act="nat-test">Tester (5 s)</button></div></div>` : ""}
     <div class="card"><h3>Données</h3>
     <div class="row wrap"><button type="button" class="btn secondary" data-act="export">Exporter (JSON)</button><button type="button" class="btn secondary" data-act="export-csv">Exporter (CSV)</button><label class="btn secondary" for="imp">Importer un JSON</label><input id="imp" type="file" accept="application/json,.json" hidden></div>
-    <p class="muted small">Illustrations : animations 3D du projet, d'après le corps libre de droits <a href="http://www.makehumancommunity.org/">MakeHuman</a> (CC0), dessins <a href="https://github.com/everkinetic/data">Everkinetic</a> (CC BY-SA 4.0), photos <a href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a> (domaine public), cartes musculaires du projet <a href="https://github.com/wger-project/wger">wger</a> d'après Wikimedia Commons.</p>
+    <p class="muted small">Illustrations : animations 3D du projet, d'après le corps libre de droits <a href="http://www.makehumancommunity.org/">MakeHuman</a> (CC0) et les muscles de <a href="https://lifesciencedb.jp/bp3d/">BodyParts3D</a>, © The Database Center for Life Science, <a href="https://creativecommons.org/licenses/by/4.0/deed.fr">CC BY 4.0</a>, adaptés, dessins <a href="https://github.com/everkinetic/data">Everkinetic</a> (CC BY-SA 4.0), photos <a href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a> (domaine public), cartes musculaires du projet <a href="https://github.com/wger-project/wger">wger</a> d'après Wikimedia Commons.</p>
     <p class="muted small">${NATIVE ? "Dans l'appli Android, les exports se font plutôt depuis la version web, sur ordinateur." : "Appli Android : à télécharger dans les Releases du dépôt. Sinon, menu ⋮ de Chrome → « Ajouter à l'écran d'accueil » ; pendant une séance l'écran reste allumé pour que le bip sonne."} Version ${APP_VERSION}${NATIVE ? " (Android)" : ""}.</p></div>`;
 }
 
@@ -1774,6 +1774,9 @@ async function garderAnimations() {
       const a = animOf(id); if (!a) continue;
       for (const u of [vignetteOf(a), a]) if (!(await cache.match(u))) await cache.add(u);
     }
+    // animations remplacées depuis : on libère la place
+    const utiles = new Set(Object.keys(FICHES).filter(animOf).flatMap((id) => [animOf(id), vignetteOf(animOf(id))]).map((u) => new URL(u, location.href).href));
+    if (utiles.size) for (const r of await cache.keys()) if (!utiles.has(r.url)) await cache.delete(r);
   } catch (e) {}
 }
 async function boot() {

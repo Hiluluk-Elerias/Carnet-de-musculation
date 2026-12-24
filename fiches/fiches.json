@@ -25,7 +25,7 @@
   "respiration": "Inspire en bas en te gainant, souffle en fin de poussée.",
   "apport": "C'est l'exercice de poussée verticale de la séance A. L'escalade fait surtout tirer vers le bas : pousser au-dessus de la tête rééquilibre l'épaule et entretient la mobilité en élévation. Tu en as besoin sur les rétablissements et les mouvements en poussée (mantle). Mouvement polyarticulaire chargé, il compte aussi pour la recomposition : beaucoup de muscle sollicité, progression facile à suivre.",
   "dessin": "fiches/plat/dev-militaire.svg",
-  "anim": "fiches/anim/dev-militaire.webp"
+  "anim": "fiches/anim/dev-militaire-2.webp"
  },
  "rotation-externe": {
   "titre": "Rotation externe à la poulie",
@@ -105,7 +105,7 @@
   "respiration": "Souffle en montant, inspire en redescendant.",
   "apport": "Le trapèze inférieur maintient les omoplates basses et contre le thorax. C'est souvent le maillon faible chez le grimpeur, dont les épaules ont tendance à s'enrouler vers l'avant. Ce petit exercice améliore la posture et l'« engagement » des épaules en suspension, et protège des conflits sous l'acromion.",
   "dessin": "fiches/plat/y-sol.svg",
-  "anim": "fiches/anim/y-sol.webp"
+  "anim": "fiches/anim/y-sol-2.webp"
  },
  "front-lever-groupe": {
   "titre": "Front lever groupé",
@@ -186,7 +186,7 @@
   "respiration": "Inspire en descendant, souffle en remontant.",
   "apport": "C'est l'exercice principal des jambes, unilatéral, utile pour la recomposition (gros muscles, grosse dépense). En escalade, il renforce les poussées sur une jambe (montées de pied hautes, rétablissements) et la stabilité du genou et de la hanche. Le travail sur une jambe corrige les déséquilibres droite-gauche sans charger lourdement le dos.",
   "dessin": "fiches/plat/split-squat.svg",
-  "anim": "fiches/anim/split-squat.webp"
+  "anim": "fiches/anim/split-squat-2.webp"
  },
  "pallof": {
   "titre": "Pallof press à la poulie",
@@ -213,7 +213,7 @@
   "respiration": "Souffle en tendant les bras.",
   "apport": "C'est du gainage anti-rotation. Il apprend au tronc à résister à la torsion, comme quand tu tiens une prise d'une main pendant que le corps veut pivoter (porte qui s'ouvre). Il complète la planche et le front lever en travaillant les obliques, et protège le bas du dos.",
   "dessin": "fiches/plat/pallof.svg",
-  "anim": "fiches/anim/pallof.webp"
+  "anim": "fiches/anim/pallof-2.webp"
  },
  "rdl": {
   "titre": "Soulevé de terre roumain à la barre",
@@ -243,7 +243,7 @@
   "respiration": "Inspire et gaine-toi en haut, garde l'air pendant la descente, souffle en fin de remontée.",
   "apport": "C'est l'exercice clé de la chaîne arrière : ischio-jambiers, fessiers et érecteurs du rachis. Il protège le bas du dos et renforce les ischios, sollicités dans les crochets de talon et les montées de pied hautes. Gros mouvement polyarticulaire, il pèse aussi dans la recomposition. Il équilibre enfin le split squat, plus orienté quadriceps.",
   "dessin": "fiches/plat/rdl.svg",
-  "anim": "fiches/anim/rdl.webp"
+  "anim": "fiches/anim/rdl-2.webp"
  },
  "dips": {
   "titre": "Dips aux barres parallèles",
@@ -269,7 +269,7 @@
   "respiration": "Inspire en descendant, souffle en poussant.",
   "apport": "C'est la poussée verticale vers le bas, le mouvement du rétablissement en haut d'un bloc ou au-dessus d'une prise. Il renforce fortement triceps et pectoraux, antagonistes des muscles de traction. L'amplitude reste limitée pour ménager l'avant de l'épaule.",
   "dessin": "fiches/plat/dips.svg",
-  "anim": "fiches/anim/dips.webp"
+  "anim": "fiches/anim/dips-2.webp"
  },
  "leg-curl-nordique": {
   "titre": "Leg curl nordique",
@@ -296,7 +296,7 @@
   "respiration": "Souffle pendant la descente.",
   "apport": "C'est le meilleur exercice sans machine pour des ischio-jambiers forts en allongement. C'est la meilleure prévention connue des déchirures des ischios. En escalade, il prépare aux crochets de talon appuyés, où l'ischio tire genou plié contre une charge importante.",
   "dessin": "fiches/plat/leg-curl-nordique.svg",
-  "anim": "fiches/anim/leg-curl-nordique.webp"
+  "anim": "fiches/anim/leg-curl-nordique-2.webp"
  },
  "rowing-inverse": {
   "titre": "Rowing inversé à la barre",
@@ -324,7 +324,7 @@
   "respiration": "Souffle en tirant, inspire en redescendant.",
   "apport": "C'est une traction horizontale, qui complète la traction verticale des blocs et des tractions. Il renforce le milieu du dos (trapèze moyen, rhomboïdes) qui tient les omoplates en arrière, utile pour la posture et pour les mouvements en compression ou les tirés vers la poitrine. Facile à doser selon l'inclinaison du corps.",
   "dessin": "fiches/plat/rowing-inverse.svg",
-  "anim": "fiches/anim/rowing-inverse.webp"
+  "anim": "fiches/anim/rowing-inverse-2.webp"
  },
  "curl-inverse": {
   "titre": "Curl inversé à la barre EZ",
@@ -350,7 +350,7 @@
   "respiration": "Souffle en montant, inspire en descendant.",
   "apport": "C'est la prévention du coude du grimpeur. Le brachio-radial et le brachial travaillent beaucoup en escalade, en particulier sur les prises en pronation. Les renforcer en dehors du mur, avec une charge modérée et stricte, aide à prévenir les douleurs du coude et renforce les blocages bras fléchis.",
   "dessin": "fiches/plat/curl-inverse.svg",
-  "anim": "fiches/anim/curl-inverse.webp"
+  "anim": "fiches/anim/curl-inverse-2.webp"
  },
  "tractions": {
   "titre": "Tractions",
@@ -405,7 +405,7 @@
   "respiration": "Souffle en tirant.",
   "apport": "C'est un exercice d'équilibre de l'épaule. Il renforce l'arrière de l'épaule et les rotateurs externes, souvent faibles par rapport à l'avant. Il contrebalance les poussées de la séance A et les tractions, améliore la posture et protège la coiffe des rotateurs.",
   "dessin": "fiches/plat/face-pull.svg",
-  "anim": "fiches/anim/face-pull.webp"
+  "anim": "fiches/anim/face-pull-2.webp"
  },
  "releves-jambes": {
   "titre": "Relevés de jambes suspendu",
@@ -432,7 +432,7 @@
   "respiration": "Souffle en montant.",
   "apport": "C'est du gainage dynamique en suspension, très proche de l'escalade : remonter les pieds sur une prise haute dans un dévers, garder le contact des pieds. Il renforce les abdominaux et les fléchisseurs de hanche, tout en entretenant la prise et la suspension active.",
   "dessin": "fiches/plat/releves-jambes.svg",
-  "anim": "fiches/anim/releves-jambes.webp"
+  "anim": "fiches/anim/releves-jambes-2.webp"
  },
  "gainage-planche": {
   "titre": "Gainage planche",
@@ -511,7 +511,7 @@
   "respiration": "Souffle en ramenant la barre, inspire en remontant.",
   "apport": "C'est le travail du grand dorsal bras tendus, le même que dans le front lever, mais facile à doser et à faire progresser. En escalade, il sert à garder les pieds au mur dans les dévers, à « tirer » une prise loin du corps bras tendu et à verrouiller l'épaule en compression. Il complète les tractions, où les bras plient.",
   "dessin": "fiches/plat/tirage-bras-tendus.svg",
-  "anim": "fiches/anim/tirage-bras-tendus.webp"
+  "anim": "fiches/anim/tirage-bras-tendus-2.webp"
  },
  "extension-poignet": {
   "titre": "Extension du poignet en excentrique",
@@ -537,7 +537,7 @@
   "respiration": "Respiration libre, sans bloquer.",
   "apport": "C'est l'exercice de référence pour protéger le coude du grimpeur. Les extenseurs du poignet s'attachent à l'extérieur du coude (épicondyle), une zone très sollicitée quand on serre les prises. Le travail en descente lente renforce le tendon et équilibre les fléchisseurs, très forts chez le grimpeur. Il remplace les extensions des doigts à l'élastique.",
   "dessin": "fiches/plat/extension-poignet.svg",
-  "anim": "fiches/anim/extension-poignet.webp"
+  "anim": "fiches/anim/extension-poignet-2.webp"
  },
  "developpe-couche": {
   "titre": "Développé couché à la barre",
@@ -565,7 +565,7 @@
   "respiration": "Inspire et gaine-toi avant de descendre, souffle en fin de poussée.",
   "apport": "C'est l'exercice principal pour développer les pectoraux : amplitude complète et charge facile à augmenter de 1 à 2,5 kg, idéal pour progresser régulièrement. Il équilibre aussi l'épaule du grimpeur, très sollicitée en traction, en renforçant les muscles de la poussée.",
   "dessin": "fiches/plat/developpe-couche.svg",
-  "anim": "fiches/anim/developpe-couche.webp"
+  "anim": "fiches/anim/developpe-couche-2.webp"
  },
  "rotation-externe-couche": {
   "titre": "Rotation externe couché sur le côté à l'haltère",
@@ -593,7 +593,7 @@
   "respiration": "Souffle en montant, inspire en redescendant.",
   "apport": "C'est un exercice de prévention pure. La coiffe des rotateurs stabilise la tête de l'humérus, alors que les tractions et les dorsaux tirent l'épaule en rotation interne. Renforcer les rotateurs externes protège l'épaule du grimpeur, surtout sur les prises lointaines, les jetés et les épaules bras tendus. Couché avec un haltère, la charge est exacte et sans frottement : la progression se lit d'une séance à l'autre.",
   "dessin": "fiches/plat/rotation-externe-couche.svg",
-  "anim": "fiches/anim/rotation-externe-couche.webp"
+  "anim": "fiches/anim/rotation-externe-couche-2.webp"
  },
  "ecarte-poulie": {
   "titre": "Écarté unilatéral à la poulie haute",
@@ -621,7 +621,7 @@
   "respiration": "Souffle en ramenant le bras, inspire en l'ouvrant.",
   "apport": "Au développé couché, les triceps et l'extérieur des pectoraux font une grande partie du travail. L'écarté isole le pectoral : en amenant la main au-delà du milieu du corps, il travaille la contraction complète du muscle, là où la partie proche du sternum est la plus sollicitée. Avec une seule poulie, on travaille un bras à la fois, ce qui aide aussi à mieux sentir le muscle.",
   "dessin": "fiches/plat/ecarte-poulie.svg",
-  "anim": "fiches/anim/ecarte-poulie.webp"
+  "anim": "fiches/anim/ecarte-poulie-2.webp"
  },
  "pompes-declinees": {
   "titre": "Pompes déclinées (pieds surélevés)",
@@ -650,7 +650,7 @@
   "respiration": "Inspire en descendant, souffle en poussant.",
   "apport": "Avec les pieds surélevés, une plus grande part du poids du corps repose sur les mains et l'angle de poussée remonte : la partie haute et le milieu des pectoraux travaillent davantage qu'en pompe classique. Placée en fin de séance B, elle ajoute du volume de pectoraux sans gêner le travail des jambes, et l'exercice se fait sans autre matériel que le banc.",
   "dessin": "fiches/plat/pompes-declinees.svg",
-  "anim": "fiches/anim/pompes-declinees.webp"
+  "anim": "fiches/anim/pompes-declinees-2.webp"
  },
  "ecarte-poulie-basse": {
   "titre": "Écarté unilatéral à la poulie basse (de bas en haut)",
@@ -705,7 +705,7 @@
   "respiration": "Inspire en ouvrant les bras, souffle en les refermant.",
   "apport": "Il remplace l'écarté à la poulie basse en séance B, avec le même but : le haut des pectoraux, pour un torse plus plein et plus plat. Allongé et avec les deux bras en même temps, le corps est stable et la charge est exacte, sans frottement de poulie. La résistance est maximale bras ouverts et presque nulle en haut : c'est la descente lente qui fait le travail.",
   "dessin": "fiches/plat/ecarte-incline-halteres.svg",
-  "anim": "fiches/anim/ecarte-incline-halteres.webp"
+  "anim": "fiches/anim/ecarte-incline-halteres-2.webp"
  },
  "pronation-supination": {
   "titre": "Pronation-supination au marteau",
@@ -730,7 +730,7 @@
   "respiration": "Respire normalement, sans bloquer.",
   "apport": "Sur les plats et les boules, le poignet doit résister à la rotation de l'avant-bras tout en étant chargé. Cet exercice renforce exactement ces muscles, peu travaillés par l'escalade et le reste du programme, pour protéger les poignets. Il complète l'extension du poignet et le curl inversé.",
   "dessin": "fiches/plat/pronation-supination.svg",
-  "anim": "fiches/anim/pronation-supination.webp"
+  "anim": "fiches/anim/pronation-supination-2.webp"
  },
  "mollets-debout": {
   "titre": "Extension des mollets debout sur une jambe",
@@ -759,7 +759,7 @@
   "respiration": "Souffle en montant, inspire en descendant.",
   "apport": "En escalade, des mollets endurants aident à garder le talon stable sur les petites prises de pied et en dalle, et à retarder les tremblements de jambe. Sur une jambe, le poids du corps suffit pour commencer et chaque côté travaille autant.",
   "dessin": "fiches/plat/mollets-debout.svg",
-  "anim": "fiches/anim/mollets-debout.webp"
+  "anim": "fiches/anim/mollets-debout-2.webp"
  },
  "squat-barre": {
   "titre": "Squat à la barre dans le rack",
@@ -790,6 +790,6 @@
   "respiration": "Inspire avant de descendre, garde le ventre gainé, souffle en fin de remontée.",
   "apport": "Il donne aux quadriceps un deuxième travail dans la semaine, en plus du split squat de la séance B. En escalade, il renforce les poussées de jambes : montées de pied hautes, rétablissements et départs en bloc.",
   "dessin": "fiches/plat/squat-barre.svg",
-  "anim": "fiches/anim/squat-barre.webp"
+  "anim": "fiches/anim/squat-barre-2.webp"
  }
 }
