@@ -30,7 +30,7 @@
   <a href="#reglages" data-nav="reglages"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h8M17 7h2M5 12h2M11 12h8M5 17h8M17 17h2"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="17" r="2"/></svg>Réglages</a>
 </nav>
 <div class="timer" id="timer" hidden>
-  <div class="timer-inner">
+  <div class="timer-inner" data-act="t-go">
     <div class="t-time" id="t-time">0:00</div>
     <div class="t-ctrl">
       <button type="button" data-act="t-minus" aria-label="Retirer 15 secondes">−15</button>
@@ -38,7 +38,7 @@
       <button type="button" data-act="t-stop">OK</button>
     </div>
     <div class="t-bar"><i id="t-bar"></i></div>
-    <div class="t-next" id="t-next"></div>
+    <button type="button" class="t-next" id="t-next" data-act="t-go"></button>
   </div>
 </div>
 <div id="modal-root"></div>
