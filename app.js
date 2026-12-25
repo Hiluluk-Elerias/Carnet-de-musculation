@@ -2,7 +2,7 @@
 "use strict";
 
 // ============================================================ Constantes
-const APP_VERSION = "1.18.0";
+const APP_VERSION = "1.19.0";
 /** Vrai quand la page tourne dans l'appli Android (coque Capacitor). */
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const LS_KEYS = { db: "cm.db", meta: "cm.meta", cfg: "cm.cfg", draft: "cm.draft", poids: "cm.poids" };
@@ -584,7 +584,7 @@ function scheduleAlert(sec) { scheduleBeeps(sec); if (NATIVE) { if (document.hid
 function cancelAlert() { cancelBeeps(); if (NATIVE) nativeCancel(); else clearTimeout(T.notifTimer); }
 
 // ---- Effort chronométré (gainage) ou intervalles (poutre) : phases enchaînées, bip à chaque changement.
-const SEQ = { on: false, phases: [], start: 0, total: 0, onDone: null, idx: -1 };
+const SEQ = { on: false, phases: [], start: 0, total: 0, onDone: null, idx: -1, xi: null };
 function beepAt(t0, freq, len) {
   const ctx = T.ctx; if (!ctx || !CFG.son || t0 < ctx.currentTime - 0.01) return;
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -598,9 +598,9 @@ function phasesFor(e, z) {
   else { const n = Math.max(1, num(z.reps)); for (let i = 0; i < n; i++) { ph.push({ sec: Math.max(1, num(e.travail) || 7), label: `Suspension ${i + 1}/${n}`, work: true }); if (i < n - 1) ph.push({ sec: Math.max(1, num(e.pause) || 3), label: "Pause", work: false }); } }
   return ph;
 }
-function startSequence(phases, onDone) {
+function startSequence(phases, onDone, xi = null) {
   stopTimer(); cancelBeeps(); const ctx = audioCtx();
-  Object.assign(SEQ, { on: true, phases, start: Date.now(), onDone, idx: -1, total: phases.reduce((t, p) => t + p.sec, 0) });
+  Object.assign(SEQ, { on: true, phases, start: Date.now(), onDone, xi, idx: -1, total: phases.reduce((t, p) => t + p.sec, 0) });
   if (ctx) { let t = ctx.currentTime + 0.05; phases.forEach((p) => { beepAt(t, p.work ? 1320 : 660, 0.15); t += p.sec; }); beepAt(t, 1320, 0.6); }
   $("#timer").hidden = false; $("#timer").classList.add("seq"); document.body.classList.add("timing");
   $("[data-act=t-minus]").textContent = "Annuler"; $("[data-act=t-plus]").hidden = true;
@@ -733,11 +733,18 @@ function validateSet(xi, si) {
   startTimer(z.t === "E" ? Math.min(60, num(e.repos) || 60) : num(e.repos) || 90, label);
   montrerReserve();
 }
-/** Fait défiler la séance jusqu'à l'exercice et la série à faire. */
+/** Amène à la carte de l'exercice à faire, ou à la carte de fin quand toutes les séries sont cochées. */
 function focusCurrent(smooth = true) {
-  if (UI.route !== "seance") return;
-  const c = currentSet(); if (!c) return;
-  scrollToExo(c.xi, smooth);
+  if (UI.route !== "seance" || !DRAFT) return;
+  const c = currentSet();
+  scrollToExo(c ? c.xi : DRAFT.exercices.length, smooth);
+}
+/** Barre du minuteur touchée : on va à l'exercice annoncé (ou à celui dont le chrono d'effort tourne), sans toucher au minuteur. */
+function allerAuProchain() {
+  if (!DRAFT) return;
+  UI.focusPending = false;
+  if (UI.route !== "seance") { location.hash = "#seance"; return; }
+  if (SEQ.on && DRAFT.exercices[SEQ.xi]) scrollToExo(SEQ.xi); else focusCurrent();
 }
 /** Remonte la page si la question des reps en réserve est cachée par le minuteur. */
 function montrerReserve() {
@@ -745,13 +752,14 @@ function montrerReserve() {
   const bas = ($("#timer").hidden ? $("#nav") : $("#timer")).getBoundingClientRect().top || window.innerHeight, d = l.getBoundingClientRect().bottom + 12 - bas;
   if (window.innerWidth < 1000 && d > 0) window.scrollBy({ top: d, behavior: "smooth" });
 }
-/** Fait défiler jusqu'à la carte d'un exercice. */
+/** Fait glisser les cartes jusqu'à celle d'un exercice (l'indice qui suit le dernier exercice est la carte de fin). */
 function scrollToExo(xi, smooth = true) {
-  const sec = document.querySelector(`section[aria-labelledby="x-${xi}"]`); if (!sec) return;
-  // Premier exercice d'un superset : on garde le titre du groupe à l'écran.
-  const cible = sec.previousElementSibling && sec.previousElementSibling.classList.contains("ss-head") ? sec.parentElement : sec;
-  const top = cible.getBoundingClientRect().top + window.scrollY - ($("#top") ? $("#top").offsetHeight : 0) - 8;
-  window.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+  const d = $("#cartes"); if (!d || !d.children[xi]) return;
+  const x = xi * d.clientWidth;
+  if (Math.abs(d.scrollLeft - x) < 2) { window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" }); return; }
+  carteCible = xi; marquerCarte(xi, smooth);
+  hauteurCartes(Math.min(xi, carteVisible(d)), Math.max(xi, carteVisible(d)));
+  d.scrollTo({ left: x, behavior: smooth ? "smooth" : "instant" });
 }
 function markNextSet() { const c = currentSet(); if (c) { audioCtx(); validateSet(c.xi, c.si); } }
 function askNotifications() { if (NATIVE) { nativeSetup(); return; } try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }
@@ -1038,7 +1046,7 @@ function groupBlocs(items) {
 }
 /** Couleur du superset (classe CSS ssc0…ssc5) : une couleur par lettre A, B, C… */
 const ssColor = (lettre) => "ssc" + (((lettre || "A").toUpperCase().charCodeAt(0) - 65) % 6 + 6) % 6;
-/** Séance en cours, façon Hevy : tous les exercices à la suite, chacun avec son tableau de séries, et une bande de vignettes pour passer de l'un à l'autre. */
+/** Séance en cours : une carte par exercice, qui défile de gauche à droite, et une bande de vignettes pour aller directement à l'un d'eux. */
 function viewSeance() {
   if (!DRAFT) { location.hash = "#accueil"; return ""; }
   const st = draftStats(), total = DRAFT.exercices.length;
@@ -1048,17 +1056,18 @@ function viewSeance() {
     <div class="bande" id="bande">${DRAFT.exercices.map((x, xi) => {
       const e = exo(x.exo), n = x.series.length, f = x.series.filter((z) => z.ok).length, l = /^([A-Za-z])\d/.exec(x.bloc || "");
       return `<button type="button" data-act="x-go" data-x="${xi}" class="${l ? ssColor(l[1]) : ""}${x.saute ? " saute" : n && f === n ? " fini" : ""}" aria-label="Aller à ${esc(e.nom)}, ${f} série${f > 1 ? "s" : ""} sur ${n}">${thumb(e, "sm", false)}<span>${esc(x.bloc || String(xi + 1))}</span><u style="width:${n ? (100 * f) / n : 0}%"></u></button>`;
-    }).join("")}</div>`;
-  let h = "";
+    }).join("")}<button type="button" data-act="x-go" data-x="${total}" class="fin" aria-label="Aller à la fin de la séance"><span class="thumb sm">✓</span><span>Fin</span></button></div>`;
+  let h = `<div class="cartes" id="cartes">`;
   groupBlocs(DRAFT.exercices.map((x) => ({ bloc: x.bloc, x }))).forEach((g) => {
     const ss = g.ss ? { cls: ssColor(g.lettre), txt: `${g.items.length === 3 ? "Tri-set" : g.items.length > 3 ? "Circuit" : "Superset"} ${g.lettre}` } : null;
-    if (g.ss) h += `<div class="superset ${ss.cls}"><div class="ss-head">${esc(ss.txt)}<span>${esc(g.items.map(({ it }) => it.bloc).join(" → "))}, puis recommence</span></div>`;
-    g.items.forEach(({ i }) => { h += exoCard(DRAFT.exercices[i], i, ss, total); });
-    if (g.ss) h += `</div>`;
+    g.items.forEach(({ i }) => {
+      const carte = exoCard(DRAFT.exercices[i], i, ss);
+      h += `<div class="carte-ex">${ss ? `<div class="superset ${ss.cls}"><div class="ss-head">${esc(ss.txt)}<span>${g.items.map((o) => (o.i === i ? `<b>${esc(o.it.bloc)}</b>` : esc(o.it.bloc))).join(" → ")}, puis recommence</span></div>${carte}</div>` : carte}</div>`;
+    });
   });
-  h += `<div class="deck-end"><button type="button" class="btn secondary" data-act="x-add">Ajouter un exercice</button>
+  h += `<div class="carte-ex"><div class="card deck-end"><h3>Fin de séance</h3><p class="muted small">${st.sets} série${st.sets > 1 ? "s" : ""} cochée${st.sets > 1 ? "s" : ""} sur ${prevues}.</p><button type="button" class="btn secondary" data-act="x-add">Ajouter un exercice</button>
     <label class="field" for="d-date"><span>Date de la séance</span><input type="date" id="d-date" data-bind="date" value="${esc(DRAFT.date)}"></label>
-    <div class="row"><button type="button" class="btn secondary texte-danger" data-act="abandon">Abandonner</button><button type="button" class="btn grow" data-act="finish">Terminer la séance</button></div></div>`;
+    <div class="row"><button type="button" class="btn secondary texte-danger" data-act="abandon">Abandonner</button><button type="button" class="btn grow" data-act="finish">Terminer la séance</button></div></div></div></div>`;
   return h;
 }
 function exoCard(x, xi, ss = null) {
@@ -1484,23 +1493,55 @@ function render() {
   };
   const html = (views[UI.route] || viewAccueil)();
   $("#main").innerHTML = html;
-  if (UI.route === "seance") { suivreExo(); }
+  if (UI.route === "seance") retablirCarte();
 }
-/** Bande de navigation de la séance : surligne l'exercice à l'écran et garde sa vignette visible. */
-let exoVu = -1;
-function suivreExo() {
-  if (UI.route !== "seance") return;
+// ---- Cartes de la séance : UI.carte est l'indice de la carte affichée, gardé d'un affichage à l'autre.
+/** Carte visée par un défilement lancé par l'appli : les cartes traversées en route ne comptent pas. */
+let carteCible = null, carteArret = null, cartePosee = 0;
+const carteVisible = (d) => (d.clientWidth ? Math.round(d.scrollLeft / d.clientWidth) : 0);
+/** Retient la carte affichée, surligne sa vignette et la garde visible dans la bande. */
+function marquerCarte(i, smooth = true) {
   const bande = $("#bande"); if (!bande) return;
-  const y = $("#top").offsetHeight + 60; let xi = 0;
-  document.querySelectorAll("section.ex").forEach((el, i) => { if (el.getBoundingClientRect().top <= y) xi = i; });
-  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) { const c = currentSet(); if (c && c.xi > xi) xi = c.xi; }
-  bande.querySelectorAll("button[data-x]").forEach((b, i) => b.classList.toggle("vu", i === xi));
-  const v = bande.children[xi]; if (v) bande.scrollTo({ left: v.offsetLeft - (bande.clientWidth - v.offsetWidth) / 2, behavior: exoVu === xi || exoVu < 0 ? "instant" : "smooth" });
-  exoVu = xi;
+  const v = bande.children[i]; if (!v) return;
+  const change = UI.carte !== i || !v.classList.contains("vu"); UI.carte = i;
+  if (!change) return;
+  [...bande.children].forEach((b, k) => { b.classList.toggle("vu", k === i); b.toggleAttribute("aria-current", k === i); });
+  bande.scrollTo({ left: v.offsetLeft - (bande.clientWidth - v.offsetWidth) / 2, behavior: smooth ? "smooth" : "instant" });
 }
-let suiviPrevu = false;
-window.addEventListener("scroll", () => { if (UI.route !== "seance" || suiviPrevu) return; suiviPrevu = true; requestAnimationFrame(() => { suiviPrevu = false; suivreExo(); }); }, { passive: true });
-window.addEventListener("resize", suivreExo);
+/** Hauteur de la zone : la plus haute des cartes de « de » à « a », et au moins l'écran, pour pouvoir balayer partout. */
+function hauteurCartes(de, a) {
+  const d = $("#cartes"); if (!d) return;
+  const ecran = window.innerHeight - $("#top").offsetHeight - $("#nav").offsetHeight - 40;
+  const h = Math.max(ecran, ...[...d.children].slice(de, a + 1).map((c) => c.offsetHeight));
+  if (d.offsetHeight !== h) d.style.height = h + "px";
+}
+/** Après un affichage : remet la carte où elle était et suit les balayages. */
+function retablirCarte() {
+  const d = $("#cartes"); if (!d) return;
+  const i = Math.max(0, Math.min(UI.carte || 0, d.children.length - 1));
+  carteCible = null; clearTimeout(carteArret);
+  hauteurCartes(i, i); d.scrollTo({ left: i * d.clientWidth, behavior: "instant" }); marquerCarte(i, false); cartePosee = i;
+  d.addEventListener("scroll", suivreCartes, { passive: true });
+  d.addEventListener("touchstart", () => { carteCible = null; }, { passive: true });
+}
+function suivreCartes() {
+  const d = $("#cartes"); if (!d || !d.clientWidth) return;
+  const p = d.scrollLeft / d.clientWidth;
+  if (carteCible === null) { marquerCarte(Math.round(p)); hauteurCartes(Math.min(cartePosee, Math.floor(p)), Math.max(cartePosee, Math.ceil(p))); }
+  clearTimeout(carteArret); carteArret = setTimeout(poserCarte, 120);
+}
+/** Le balayage est fini : la zone prend la hauteur de la carte et on remonte en haut si on a changé d'exercice. */
+function poserCarte() {
+  const d = $("#cartes"); if (!d || !d.clientWidth) return;
+  const i = carteVisible(d); if (Math.abs(d.scrollLeft - i * d.clientWidth) > 2) return;
+  const change = i !== cartePosee; carteCible = null; cartePosee = i;
+  marquerCarte(i); hauteurCartes(i, i);
+  if (change && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+window.addEventListener("resize", () => {
+  const d = $("#cartes"); if (!d || UI.route !== "seance") return;
+  const i = UI.carte || 0; hauteurCartes(i, i); d.scrollTo({ left: i * d.clientWidth, behavior: "instant" });
+});
 window.addEventListener("hashchange", () => { $("#modal-root").innerHTML = ""; render(); window.scrollTo(0, 0); if (UI.route === "seance") setTimeout(() => focusCurrent(false), 50); });
 
 // ============================================================ Actions
@@ -1511,6 +1552,7 @@ document.addEventListener("click", async (ev) => {
   switch (act) {
     case "t-plus": return SEQ.on ? null : adjustTimer(15);
     case "t-minus": return SEQ.on ? endSequence(false) : adjustTimer(-15);
+    case "t-go": return allerAuProchain();
     case "t-stop": if (SEQ.on) return endSequence(true); if (T.effort && DRAFT) { const c = currentSet(), e = c && exo(DRAFT.exercices[c.xi].exo); if (c && !isTemps(e) && !isInter(e)) { stopTimer(); return markNextSet(); } } return stopTimer();
     case "start": audioCtx(); return startSeance(b.dataset.id);
     case "start-dl": audioCtx(); return startSeance(b.dataset.id, true);
@@ -1527,7 +1569,7 @@ document.addEventListener("click", async (ev) => {
       audioCtx(); wakeLock(true);
       const z = X.series[si], e = exo(X.exo);
       if (z.ok) { z.ok = false; UI.rirOpen = null; saveDraft(); return render(); }
-      if ((isTemps(e) || isInter(e)) && z.t !== "E") return startSequence(phasesFor(e, z), () => validateSet(xi, si));
+      if ((isTemps(e) || isInter(e)) && z.t !== "E") return startSequence(phasesFor(e, z), () => validateSet(xi, si), xi);
       return validateSet(xi, si);
     }
     case "s-rir": { const z = X.series[si], v = +b.dataset.v; z.rir = z.rir === v ? undefined : v; UI.rirOpen = null; saveDraft(); const sc = window.scrollY; render(); window.scrollTo(0, sc); if (UI.focusPending && z.rir !== undefined) { UI.focusPending = false; setTimeout(() => focusCurrent(), 450); } return; }
@@ -1562,7 +1604,7 @@ document.addEventListener("click", async (ev) => {
       if (r === "swap") { const id = await pickExercise("Remplacer par", DRAFT.exercices.map((q) => q.exo)); if (id) DRAFT.exercices[xi] = newDraftExo(id, X.bloc, X.series.filter((q) => q.t !== "E").length, draftMode()); }
       saveDraft(); return render();
     }
-    case "x-add": { const id = await pickExercise("Ajouter un exercice", DRAFT.exercices.map((q) => q.exo)); if (id) { DRAFT.exercices.push(newDraftExo(id, "", 3, draftMode())); saveDraft(); render(); } return; }
+    case "x-add": { const id = await pickExercise("Ajouter un exercice", DRAFT.exercices.map((q) => q.exo)); if (id) { DRAFT.exercices.push(newDraftExo(id, "", 3, draftMode())); UI.carte = DRAFT.exercices.length - 1; saveDraft(); render(); } return; }
     case "finish": return finishSeance();
     case "abandon": {
       const ok = await modal("Abandonner la séance ?", "<p>Rien ne sera enregistré.</p>", [{ label: "Non", cls: "secondary", value: false }, { label: "Abandonner", cls: "danger", value: true }]);
@@ -1787,7 +1829,7 @@ async function boot() {
     try { const r = await fetch("demarrage.json", { cache: "no-store" }); if (r.ok) { const j = await r.json(); DB = { exercices: j.exercices, programmes: j.programmes, seances: j.seances || [], grimpe: j.grimpe || [] }; saveDB(); } } catch (e) {}
   }
   if (!CFG.token) ajouterExemples();
-  render();
+  render(); focusCurrent(false);
   chargerFiches().then(() => { if (UI.route !== "seance" || !document.activeElement || document.activeElement === document.body) render(); });
   if (DRAFT) wakeLock(true);
   if (NATIVE) {

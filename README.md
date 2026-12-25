@@ -2,9 +2,9 @@
 
 Application web personnelle pour suivre ses séances de musculation, dans l'esprit de Hevy :
 
-- séance en tableau, exercice après exercice, avec une bande de vignettes pour passer de l'un à l'autre ;
+- séance en cartes : une carte par exercice, qui défile de gauche à droite, avec une bande de vignettes pour aller directement à l'un d'eux ;
 - séries avec la performance précédente en face de chaque série ;
-- minuteur de repos lancé en cochant une série, avec l'exercice suivant du bloc (A1 → A2 → A3) ;
+- minuteur de repos lancé en cochant une série, avec l'exercice suivant du bloc (A1 → A2 → A3) ; toucher la barre du minuteur amène à cet exercice ;
 - proposition automatique de la séance suivante (double progression selon la difficulté ressentie de 1 à 5) ;
 - records (1RM estimé, charge max, volume) et graphique de progression par exercice ;
 - programmes et exercices modifiables ; séries d'échauffement calculées d'après la charge du jour et les disques disponibles ;
